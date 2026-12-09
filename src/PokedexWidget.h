@@ -55,6 +55,7 @@ private:
     int m_scroll = 0;                   // how far down the page or list is, in pixels
     int m_scrollMax = 0;
 
+    bool m_wide = false;                // two columns side by side, instead of one tall one
     bool m_listOpen = false;            // the list of all Pokemon, on top of the page
     QVector<int> m_found;               // what's in the list: positions in m_dex
     int m_pick = 0;                     // the highlighted one
@@ -79,6 +80,7 @@ private:
     };
     QVector<Hotspot> m_hotspots;
     QRectF m_clip;                      // buttons outside this part don't count (scrolled away)
+    QPointF m_offset;                   // where the column being drawn starts in the window
     QPointF m_mouse = QPointF(-1, -1);
     QRectF m_hovered, m_pressed;
     bool m_dragging = false;
@@ -106,6 +108,7 @@ private:
     void closeList();
     void updateFound();
     void movePick(int direction);
+    void setWide(bool wide);
     void openSettings();
     void openTracker();
     void filterEntries();
@@ -113,6 +116,10 @@ private:
     void tick();                        // once a second
 
     // ===================== DRAWING (Pages.cpp) =====================
+    enum Column { Tall, WideTop, WideLeft, WideRight };
+    void useColumn(Column column);      // sets the numbers in Layout for that part of the window
+    QRect artArea() const;              // where the big picture is, in the window
+    void drawPage(QPainter& p);
     QString picturePath(const QString& style) const;        // of the current form, shiny or not
     QPixmap picture(const QString& path, int size);
     QRectF drawPicture(QPainter& p, const QPixmap& picture, const QPointF& center);
@@ -144,16 +151,31 @@ private:
 };
 
 // ===================== LAYOUT =====================
-// The window is 320 x 620, in strips from top to bottom
+// The window comes in two shapes, and the button with a rectangle at the top switches between them.
+//
+// Tall, 320 x 620, in strips from top to bottom:
+//   0 header: the light, the title and the buttons. 36: countdown. 58: previous, name, next.
+//   108: the page. 532: tabs. 582: RANDOM and TODAY.
+//
+// Wide, 720 x 480. The header goes across the top, with the countdown in it. Under it, two columns:
+//   left, 400 wide:  name (36), the big picture (86), RANDOM and TODAY (442)
+//   right, 320 wide: tabs (36), the page (86). The list of all Pokemon opens here too.
+//
+// Most drawing code works inside one column, so the numbers below change to match the column being
+// drawn (useColumn in Pages.cpp). Outside of drawing, they're for the tall window or the right column.
 
 namespace Layout {
-    const int W = 320, H = 620;
-    const int HEADER = 36;              // 0: the light, the title and the buttons
-    const int NAME_Y = 58;              // 36: countdown. 58: previous, name, next
-    const int PAGE_Y = 108;             // the page itself
-    const int TABS_Y = 532;
-    const int FOOTER_Y = 582;           // RANDOM and TODAY
+    const int TALL_W = 320, TALL_H = 620;
+    const int WIDE_W = 720, WIDE_H = 480, WIDE_LEFT = 400;     // WIDE_LEFT: how wide the left column is
+    const int HEADER = 36;
+    const int BAR = 50;                 // how tall the name bar and the tabs are
     const int SUBTABS = 30;             // the row of small tabs on the ART and MORE pages
-    const int LIST_Y = 138;             // where the rows of the big list start
     const int LIST_ROW = 48;
+
+    inline int W = TALL_W, H = TALL_H;  // the column's width, and the window's height
+    inline int NAME_Y = 58;             // previous, name, next
+    inline int PAGE_Y = 108;            // where the page starts...
+    inline int TABS_Y = 532;            // ...and ends
+    inline int FOOTER_Y = 582;          // RANDOM and TODAY, or the end of the list
+    inline int LIST_Y = 138;            // where the rows of the big list start
 }

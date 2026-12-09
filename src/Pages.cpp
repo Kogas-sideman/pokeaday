@@ -18,7 +18,8 @@ static const QStringList MORE_NAMES = {"SIZE", "TRAINERS", "ANIME"};
 static const QStringList STAT_NAMES = {"HP", "ATK", "DEF", "SPA", "SPD", "SPE"};
 static const int GEN_STARTS[] = {1, 152, 252, 387, 494, 650, 722, 810, 906, 99999};
 static const int GEN_COUNT = 9;
-static const int ART_H = 234;
+static const int TALL_ART_H = 234;      // how tall the big picture's area is. In the wide window it fills the space.
+static const int TYPES_H = 58;          // what it is, and its types, under the picture
 static const double PERSON_M = 1.7;
 
 static const Qt::Alignment LEFT = Qt::AlignLeft | Qt::AlignVCenter;
@@ -69,43 +70,100 @@ QRectF PokedexWidget::drawPicture(QPainter& p, const QPixmap& picture, const QPo
 
 // ===================== EVERYTHING TOGETHER =====================
 
+void PokedexWidget::useColumn(Column column) {
+    W = TALL_W;
+    H = m_wide ? WIDE_H : TALL_H;
+    NAME_Y = HEADER + 22;
+    PAGE_Y = NAME_Y + BAR;
+    TABS_Y = TALL_H - 38 - BAR;
+    FOOTER_Y = TALL_H - 38;
+    LIST_Y = NAME_Y + 80;
+    m_offset = QPointF(0, 0);
+    if (column == WideTop) {
+        W = WIDE_W;
+    } else if (column == WideLeft) {
+        W = WIDE_LEFT;
+        NAME_Y = HEADER;
+        PAGE_Y = NAME_Y + BAR;
+        TABS_Y = FOOTER_Y = WIDE_H - 38;
+    } else if (column == WideRight) {
+        m_offset = QPointF(WIDE_LEFT, 0);
+        NAME_Y = HEADER;                // the search box goes here when the list is open, the tabs otherwise
+        PAGE_Y = NAME_Y + BAR;
+        TABS_Y = FOOTER_Y = WIDE_H;
+        LIST_Y = NAME_Y + 80;
+    }
+    m_clip = QRectF(0, 0, W, H);
+}
+
+QRect PokedexWidget::artArea() const {
+    if (!m_wide) return QRect(0, HEADER + 22 + BAR + SUBTABS, TALL_W, TALL_ART_H);
+    const int top = HEADER + BAR + SUBTABS;
+    return QRect(0, top, WIDE_LEFT, WIDE_H - 38 - TYPES_H - top);
+}
+
 void PokedexWidget::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing | QPainter::SmoothPixmapTransform);
     p.fillRect(rect(), Color::bg);
     m_hotspots.clear();
-    m_clip = rect();
 
-    drawHeader(p);
-    drawCountdown(p);
-    if (m_listOpen) {
-        drawList(p);
-    } else {
-        const QRectF page(0, PAGE_Y, W, TABS_Y - PAGE_Y);
-        const QRectF underSubTabs = page.adjusted(0, SUBTABS, 0, 0);
-        if (m_page != PageEvo && m_page != PageForms && m_page != PageMore) m_scrollMax = 0;
-        switch (m_page) {
-            case PageArt:   drawArtPage(p); break;
-            case PageDex:   drawDexPage(p); break;
-            case PageStats: drawStatsPage(p); break;
-            case PageEvo:   drawScrolling(p, page, &PokedexWidget::drawEvoPage); break;
-            case PageForms: drawScrolling(p, page, &PokedexWidget::drawFormsPage); break;
-            case PageMore:
-                if (m_moreView == MoreSize) drawSizeChart(p);
-                else drawScrolling(p, underSubTabs, m_moreView == MoreTrainers ? &PokedexWidget::drawTrainers : &PokedexWidget::drawAnime);
-                drawSubTabs(p, MORE_NAMES, m_moreView, W, [this](int i) {
-                    m_moreView = i;
-                    scrollTo(0);
-                });
-                break;
-        }
+    if (m_wide) {
+        useColumn(WideTop);
+        drawHeader(p);
+        drawCountdown(p);
+
+        useColumn(WideLeft);
+        drawArtPage(p);
         drawNameBar(p);
-        drawTabs(p);
+        drawFooter(p);
+
+        useColumn(WideRight);
+        p.save();
+        p.translate(m_offset);
+        if (m_listOpen) drawList(p);
+        else {
+            drawPage(p);
+            drawTabs(p);
+        }
+        p.fillRect(QRectF(0, HEADER, 1, H - HEADER), Color::line);       // between the columns
+        p.restore();
+    } else {
+        useColumn(Tall);
+        drawHeader(p);
+        drawCountdown(p);
+        if (m_listOpen) drawList(p);
+        else {
+            drawPage(p);
+            drawNameBar(p);
+            drawTabs(p);
+        }
+        drawFooter(p);
     }
-    drawFooter(p);
     p.setPen(Color::line);
     p.setBrush(Qt::NoBrush);
     p.drawRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5));
+}
+
+void PokedexWidget::drawPage(QPainter& p) {
+    const QRectF page(0, PAGE_Y, W, TABS_Y - PAGE_Y);
+    const QRectF underSubTabs = page.adjusted(0, SUBTABS, 0, 0);
+    if (m_page != PageEvo && m_page != PageForms && m_page != PageMore) m_scrollMax = 0;
+    switch (m_page) {
+        case PageArt:   drawArtPage(p); break;
+        case PageDex:   drawDexPage(p); break;
+        case PageStats: drawStatsPage(p); break;
+        case PageEvo:   drawScrolling(p, page, &PokedexWidget::drawEvoPage); break;
+        case PageForms: drawScrolling(p, page, &PokedexWidget::drawFormsPage); break;
+        case PageMore:
+            if (m_moreView == MoreSize) drawSizeChart(p);
+            else drawScrolling(p, underSubTabs, m_moreView == MoreTrainers ? &PokedexWidget::drawTrainers : &PokedexWidget::drawAnime);
+            drawSubTabs(p, MORE_NAMES, m_moreView, W, [this](int i) {
+                m_moreView = i;
+                scrollTo(0);
+            });
+            break;
+    }
 }
 
 // Draws a page that may be longer than the window, moved up by however far you scrolled
@@ -115,7 +173,7 @@ void PokedexWidget::drawScrolling(QPainter& p, const QRectF& area, double (Poked
     m_clip = area;
     const double top = area.top() - m_scroll;
     const double bottom = (this->*draw)(p, top);
-    m_clip = rect();
+    m_clip = QRectF(0, 0, W, H);
     p.restore();
     m_scrollMax = qMax(0, qCeil(bottom - top - area.height()));
     if (m_scroll > m_scrollMax) scrollTo(m_scrollMax);
@@ -154,11 +212,12 @@ void PokedexWidget::drawHeader(QPainter& p) {
 
     // Buttons
     const struct { Icon icon; std::function<void()> action; } buttons[] = {
+        {m_wide ? Icon::Tall : Icon::Wide, [this] { setWide(!m_wide); }},
         {Icon::Grid, [this] { openTracker(); }},
         {Icon::Gear, [this] { openSettings(); }},
         {Icon::Close, [] { QCoreApplication::quit(); }},
     };
-    double x = W - 92;
+    double x = W - 121;
     for (const auto& b : buttons) {
         const QRectF area(x, 5, 26, 26);
         const bool over = clickable(area, b.action);
@@ -169,13 +228,22 @@ void PokedexWidget::drawHeader(QPainter& p) {
 }
 
 void PokedexWidget::drawCountdown(QPainter& p) {
-    const QRectF area(12, HEADER, W - 24, NAME_Y - HEADER);
-    p.fillRect(QRectF(0, HEADER, W, NAME_Y - HEADER), Color::bg);
     const qint64 left = qMax<qint64>(0, QDateTime::currentDateTime().secsTo(m_today.addDays(1).startOfDay()));
     const QString time = QString("%1:%2:%3").arg(left / 3600, 2, 10, QChar('0')).arg(left / 60 % 60, 2, 10, QChar('0')).arg(left % 60, 2, 10, QChar('0'));
-    if (isShinyDay(m_today)) drawText(p, area, "SHINY DAY!  NEXT IN", pokeFont(Text::Small, 1), Color::gold);
-    else drawText(p, area, "NEXT POKÉMON IN", pokeFont(Text::Small, 1), Color::dim);
-    drawText(p, area, time, pokeFont(Text::Small, 1), Color::accent, RIGHT);
+    const QString label = isShinyDay(m_today) ? "SHINY DAY!  NEXT IN" : "NEXT POKÉMON IN";
+    const QColor labelColor = isShinyDay(m_today) ? Color::gold : Color::dim;
+    const QFont f = pokeFont(Text::Small, 1);
+    if (m_wide) {
+        // In the header, just left of the buttons
+        const QRectF area(180, 0, W - 121 - 16 - 180, HEADER);
+        drawText(p, area, time, f, Color::accent, RIGHT);
+        drawText(p, area.adjusted(0, 0, -textWidth(time, f) - 12, 0), label, f, labelColor, RIGHT);
+        return;
+    }
+    const QRectF area(12, HEADER, W - 24, NAME_Y - HEADER);
+    p.fillRect(QRectF(0, HEADER, W, NAME_Y - HEADER), Color::bg);
+    drawText(p, area, label, f, labelColor);
+    drawText(p, area, time, f, Color::accent, RIGHT);
 }
 
 void PokedexWidget::drawArrow(QPainter& p, const QRectF& area, Icon icon, const std::function<void()>& action) {
@@ -209,19 +277,23 @@ void PokedexWidget::drawNameBar(QPainter& p) {
     drawIcon(p, Icon::Down, QRectF(x + width + 5, NAME_Y + 32, 11, 11), over ? Color::accent : Color::soft);    // it opens the list
 }
 
+// Under the page in the tall window. Above it in the wide one, which has no ART tab: the picture is always there.
 void PokedexWidget::drawTabs(QPainter& p) {
-    p.fillRect(QRectF(0, TABS_Y, W, FOOTER_Y - TABS_Y), Color::surface);
-    p.fillRect(QRectF(0, TABS_Y, W, 1), Color::line);
-    for (int i = 0; i < PageCount; i++) {
-        const double left = double(W) * i / PageCount, width = double(W) / PageCount;
-        const QRectF area(left, TABS_Y, width, FOOTER_Y - TABS_Y);
+    const double top = m_wide ? NAME_Y : TABS_Y;
+    const double edge = m_wide ? top + BAR - 1 : top;      // the side that touches the page
+    const int first = m_wide ? PageDex : PageArt, count = PageCount - first;
+    p.fillRect(QRectF(0, top, W, BAR), Color::surface);
+    p.fillRect(QRectF(0, edge, W, 1), Color::line);
+    for (int i = first; i < PageCount; i++) {
+        const double width = double(W) / count, left = width * (i - first);
+        const QRectF area(left, top, width, BAR);
         const bool active = (i == m_page), over = clickable(area, [this, i] { openPage(i); });
         if (active) {
             p.fillRect(area, withAlpha(Color::accent, 0.2));
-            p.fillRect(QRectF(left + 6, TABS_Y, width - 12, 3), Color::accent);
+            p.fillRect(QRectF(left + 6, m_wide ? edge - 2 : edge, width - 12, 3), Color::accent);
         }
-        drawIcon(p, PAGE_ICONS[i], QRectF(area.center().x() - 10, TABS_Y + 9, 20, 20), active ? Color::accent : over ? Color::soft : Color::dim);
-        drawText(p, QRectF(left, TABS_Y + 31, width, 15), PAGE_NAMES[i], pokeFont(Text::Small), active || over ? Color::text : Color::dim, CENTER);
+        drawIcon(p, PAGE_ICONS[i], QRectF(area.center().x() - 10, top + 9, 20, 20), active ? Color::accent : over ? Color::soft : Color::dim);
+        drawText(p, QRectF(left, top + 31, width, 15), PAGE_NAMES[i], pokeFont(Text::Small), active || over ? Color::text : Color::dim, CENTER);
     }
 }
 
@@ -232,9 +304,10 @@ void PokedexWidget::drawFooter(QPainter& p) {
         {Icon::Shuffle, "RANDOM", [this] { goToRandom(); }},
         {Icon::Sun, "TODAY", [this] { goToToday(); }},
     };
+    const double width = (W - 24) / 2.0;
     double x = 8;
     for (const auto& b : buttons) {
-        const QRectF area(x, FOOTER_Y + 6, 148, 26);
+        const QRectF area(x, FOOTER_Y + 6, width, 26);
         const bool over = clickable(area, b.action);
         const QColor color = over ? Color::accent : Color::soft;
         drawBox(p, area, 5, Color::panel, over ? Color::accent : Color::line);
@@ -242,7 +315,7 @@ void PokedexWidget::drawFooter(QPainter& p) {
         const double start = area.center().x() - (textWidth(b.label, f) + 20) / 2;
         drawIcon(p, b.icon, QRectF(start, area.top() + 6, 14, 14), color);
         drawText(p, QRectF(start + 20, area.top(), 100, 26), b.label, f, color);
-        x += 156;
+        x += width + 8;
     }
 }
 
@@ -325,15 +398,18 @@ void PokedexWidget::drawGlow(QPainter& p, const QRectF& area) {
 
 // ===================== ART =====================
 
+// In the wide window, this is the whole left column under the name
 void PokedexWidget::drawArtPage(QPainter& p) {
-    drawSubTabs(p, STYLE_NAMES, m_style, 220, [this](int i) { setStyle(i); });
-    const bool overShiny = clickable(QRectF(221, PAGE_Y, W - 221, SUBTABS), [this] { toggleShiny(); });
+    const double split = W - 100;       // the style tabs, then SHINY
+    drawSubTabs(p, STYLE_NAMES, m_style, split, [this](int i) { setStyle(i); });
+    const bool overShiny = clickable(QRectF(split + 1, PAGE_Y, W - split - 1, SUBTABS), [this] { toggleShiny(); });
     const QColor shinyColor = m_shiny ? Color::gold : overShiny ? Color::soft : Color::dim;
-    p.fillRect(QRectF(220, PAGE_Y + 6, 1, SUBTABS - 13), Color::line);
-    drawIcon(p, Icon::Star, QRectF(235, PAGE_Y + 8, 13, 13), shinyColor);
-    drawText(p, QRectF(255, PAGE_Y, 60, SUBTABS), "SHINY", pokeFont(Text::Small, 1), shinyColor);
+    p.fillRect(QRectF(split, PAGE_Y + 6, 1, SUBTABS - 13), Color::line);
+    drawIcon(p, Icon::Star, QRectF(split + 15, PAGE_Y + 8, 13, 13), shinyColor);
+    drawText(p, QRectF(split + 35, PAGE_Y, 60, SUBTABS), "SHINY", pokeFont(Text::Small, 1), shinyColor);
 
-    const QRectF area(0, PAGE_Y + SUBTABS, W, ART_H);
+    const QRectF area = artArea();
+    const int fit = int(area.height()) - 18;            // how big the picture can be
     drawGlow(p, area);
 
     // A scanner look: faint dots, and a bracket in each corner
@@ -351,8 +427,8 @@ void PokedexWidget::drawArtPage(QPainter& p) {
     }
 
     // Click its left or right half for the previous or next one
-    clickable(QRectF(0, area.top(), W / 2.0, ART_H), [this] { goTo(m_current - 1); });
-    clickable(QRectF(W / 2.0, area.top(), W / 2.0, ART_H), [this] { goTo(m_current + 1); });
+    clickable(QRectF(0, area.top(), W / 2.0, area.height()), [this] { goTo(m_current - 1); });
+    clickable(QRectF(W / 2.0, area.top(), W / 2.0, area.height()), [this] { goTo(m_current + 1); });
 
     const QString path = picturePath(STYLE_FOLDERS[m_style]);
     const QPointF center(W / 2.0, area.center().y() - 2);
@@ -362,12 +438,12 @@ void PokedexWidget::drawArtPage(QPainter& p) {
         shown = m_movie->currentPixmap();
         const QSize size = shown.size();
         const double biggest = qMax(size.width(), size.height());
-        const double scale = biggest > 216 ? 216 / biggest : qMin(3, int(216 / biggest));       // whole numbers keep pixels square
+        const double scale = biggest > fit ? fit / biggest : qMin(3, int(fit / biggest));       // whole numbers keep pixels square
         spot = QRectF(QPointF(), QSizeF(size) * scale);
         spot.moveCenter(center);
         spot.moveTopLeft(QPointF(qRound(spot.left()), qRound(spot.top())));
     } else {
-        shown = picture(path, 216);
+        shown = picture(path, fit);
         if (!shown.isNull()) {
             spot = QRectF(QPointF(), shown.deviceIndependentSize());
             spot.moveCenter(center);
@@ -392,8 +468,10 @@ void PokedexWidget::drawArtPage(QPainter& p) {
         p.setRenderHint(QPainter::SmoothPixmapTransform);
     }
     if (m_shiny) {
+        // Placed for the tall window, and spread out to fit the wide one
         static const double stars[][3] = {{46, 60, 16}, {264, 44, 22}, {284, 140, 13}, {30, 152, 13}, {66, 26, 11}, {252, 200, 16}};
-        for (const auto& s : stars) drawIcon(p, Icon::Star, QRectF(s[0] - s[2] / 2, area.top() + s[1] - s[2] / 2, s[2], s[2]), Color::gold);
+        const double sx = W / double(TALL_W), sy = area.height() / TALL_ART_H;
+        for (const auto& s : stars) drawIcon(p, Icon::Star, QRectF(s[0] * sx - s[2] / 2, area.top() + s[1] * sy - s[2] / 2, s[2], s[2]), Color::gold);
     }
     if (!pokemon().rank.isEmpty()) {
         const QString rank = pokemon().rank.toUpper();
@@ -408,6 +486,7 @@ void PokedexWidget::drawArtPage(QPainter& p) {
     p.fillRect(QRectF(0, y, W, 1), Color::line);
     drawText(p, QRectF(8, y + 5, W - 16, 18), pokemon().genus, pokeFont(Text::Body), Color::soft, CENTER);
     drawTypes(p, form().types, W / 2.0, y + 27, 96, true);
+    if (m_wide) return;                 // the entry is on the right
     const QRectF box(8, y + 56, W - 16, TABS_Y - y - 60);
     const bool over = clickable(box, [this] { openPage(PageDex); });
     drawBox(p, box, 7, Color::panel, over ? Color::accent : Color::line);
@@ -420,17 +499,21 @@ void PokedexWidget::drawArtPage(QPainter& p) {
 // ===================== DEX =====================
 
 void PokedexWidget::drawDexPage(QPainter& p) {
-    // Top: a small picture with the category, size and types next to it
-    const QRectF frame(8, PAGE_Y + 8, 84, 84);
-    drawBox(p, frame, 8, mix(Color::bg, typeColor(), 0.22), mix(Color::bg, typeColor(), 0.55));
-    drawPicture(p, picture(picturePath("art"), 74), frame.center());
-    drawText(p, QRectF(102, PAGE_Y + 10, W - 110, 20), pokemon().genus, pokeFont(Text::Body), Color::text);
-    const QString weight = form().weightKg > 0 ? QString::number(form().weightKg, 'f', 1) + " kg" : QString("??? kg");
-    drawText(p, QRectF(102, PAGE_Y + 34, W - 110, 18), meters(form().heightM) + "   " + weight, pokeFont(Text::Small), Color::dim);
-    drawTypes(p, form().types, 102, PAGE_Y + 64, 98, false);
+    // Top: a small picture with the category, size and types next to it. The wide window shows those on the left.
+    double top = PAGE_Y + 8;
+    if (!m_wide) {
+        const QRectF frame(8, PAGE_Y + 8, 84, 84);
+        drawBox(p, frame, 8, mix(Color::bg, typeColor(), 0.22), mix(Color::bg, typeColor(), 0.55));
+        drawPicture(p, picture(picturePath("art"), 74), frame.center());
+        drawText(p, QRectF(102, PAGE_Y + 10, W - 110, 20), pokemon().genus, pokeFont(Text::Body), Color::text);
+        const QString weight = form().weightKg > 0 ? QString::number(form().weightKg, 'f', 1) + " kg" : QString("??? kg");
+        drawText(p, QRectF(102, PAGE_Y + 34, W - 110, 18), meters(form().heightM) + "   " + weight, pokeFont(Text::Small), Color::dim);
+        drawTypes(p, form().types, 102, PAGE_Y + 64, 98, false);
+        top = PAGE_Y + 100;
+    }
 
     // Bottom: the entry. Scroll or use the arrows for the next one.
-    const QRectF panel(8, PAGE_Y + 100, W - 16, TABS_Y - PAGE_Y - 106);
+    const QRectF panel(8, top, W - 16, TABS_Y - top - 6);
     drawBox(p, panel, 8, Color::panel, Color::line);
     if (m_entries.isEmpty()) return drawNothing(p, "No entries");
     const DexEntry& entry = m_entries[m_entry];
@@ -574,7 +657,7 @@ void PokedexWidget::drawSizeChart(QPainter& p) {
     // How many pixels is a meter? Both have to fit, in height and side by side.
     const double personShape = 94.0 / 220, artShape = double(art.width()) / art.height();
     double scale = (floor - top - 20) / qMax(tall, PERSON_M);
-    scale = qMin(scale, 246 / (tall * artShape + PERSON_M * personShape));
+    scale = qMin(scale, (W - 74) / (tall * artShape + PERSON_M * personShape));
 
     // Lines at a round distance, so there are about 2 to 6 of them
     double step = 0.5;
@@ -708,7 +791,7 @@ void PokedexWidget::drawList(QPainter& p) {
             drawText(p, QRectF(W - 100, y, 88, 15), f.types[t].toUpper(), pokeFont(Text::Small), readable(colorOfType(f.types[t])), RIGHT);
         }
     }
-    m_clip = rect();
+    m_clip = QRectF(0, 0, W, H);
     p.restore();
     drawScrollBar(p, area);
 }

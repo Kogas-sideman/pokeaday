@@ -224,6 +224,16 @@ void drawIcon(QPainter& p, Icon icon, const QRectF& area, const QColor& color) {
             polygon({{16, 2.5}, {21, 6}, {16, 9.5}});
             polygon({{16, 12.5}, {21, 16}, {16, 19.5}});
             break;
+        case Icon::Wide:                // a wide window with a picture on its left: "make it wide"
+        case Icon::Tall: {              // a tall one with a picture at its top: "make it tall"
+            const bool wide = (icon == Icon::Wide);
+            const QRectF frame = wide ? QRectF(2, 5, 18, 12) : QRectF(5.5, 2, 11, 18);
+            line(2);
+            p.drawRoundedRect(frame, 2, 2);
+            solid();
+            p.drawRoundedRect(wide ? QRectF(5, 8, 6, 6) : QRectF(8.5, 5, 5, 5), 1, 1);
+            break;
+        }
         case Icon::Search:
             line(2.4);
             p.drawEllipse(QPointF(9.5, 9.5), 6, 6);

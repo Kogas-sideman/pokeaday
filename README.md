@@ -30,7 +30,11 @@ the name at the top for the full list.
 | Home | Today's Pokémon |
 | Esc | Close the list or the tracker |
 
-The buttons at the top right are the dex tracker, the game filter and close. Drag the window by its top bar.
+The buttons at the top right are wide/tall, the dex tracker, the game filter and close. Drag the window by its top bar.
+
+**Wide or tall.** The first button switches between the tall window (320 × 620) and a wide one (720 × 480).
+In wide, the picture stays on the left and the other tabs open on the right, so there's no ART tab.
+The app remembers which one you used last.
 
 ## Getting the app
 

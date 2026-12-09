@@ -5,6 +5,7 @@
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QRandomGenerator>
+#include <QScreen>
 #include <QSettings>
 #include <QWheelEvent>
 #include <QtMath>
@@ -19,7 +20,6 @@ PokedexWidget::PokedexWidget(QWidget* parent)
 {
     if (m_dex.isEmpty()) qFatal("The Pokemon data is missing from the app. Build it again.");
 
-    setFixedSize(W, H);
     setWindowTitle("Pokédex");
     setMouseTracking(true);             // so buttons can light up under the mouse
     setFocusPolicy(Qt::StrongFocus);
@@ -32,7 +32,6 @@ PokedexWidget::PokedexWidget(QWidget* parent)
 
     m_search = new QLineEdit(this);
     m_search->setPlaceholderText("Name, number or type");
-    m_search->setGeometry(36, NAME_Y + 7, 200, 28);
     m_search->setFont(pokeFont(Text::Body));
     m_search->setMaxLength(24);
     m_search->setContextMenuPolicy(Qt::NoContextMenu);
@@ -42,10 +41,8 @@ PokedexWidget::PokedexWidget(QWidget* parent)
     connect(m_search, &QLineEdit::textChanged, this, &PokedexWidget::updateFound);
 
     m_sparkle = new ShinySparkle(this);
-    m_sparkle->setGeometry(0, PAGE_Y + SUBTABS, W, 234);
 
     m_tracker = new DexTrackerPanel(m_images, this);
-    m_tracker->setGeometry(0, 0, W, H);
     m_tracker->hide();
     connect(m_tracker, &DexTrackerPanel::pokemonClicked, this, [this](int id) {
         m_tracker->hide();
@@ -54,6 +51,7 @@ PokedexWidget::PokedexWidget(QWidget* parent)
 
     m_games = GameFilter::loadSavedGames();
     m_style = qBound(0, QSettings().value("style", 0).toInt(), int(StyleCount) - 1);
+    setWide(QSettings().value("wide", false).toBool());
     goToToday();
 
     connect(&m_clock, &QTimer::timeout, this, &PokedexWidget::tick);
@@ -62,7 +60,8 @@ PokedexWidget::PokedexWidget(QWidget* parent)
 
 void PokedexWidget::tick() {
     if (QDate::currentDate() != m_today) goToToday();       // it's past midnight: a new Pokemon!
-    else update(0, HEADER, W, NAME_Y - HEADER);             // just the countdown
+    else if (m_wide) update(0, 0, WIDE_W, HEADER);          // just the countdown
+    else update(0, HEADER, TALL_W, NAME_Y - HEADER);
 }
 
 // ===================== GOING PLACES =====================
@@ -87,7 +86,7 @@ void PokedexWidget::goToId(int id) {
 void PokedexWidget::goToToday() {
     m_today = QDate::currentDate();
     m_shiny = isShinyDay(m_today);
-    m_page = PageArt;
+    m_page = m_wide ? PageDex : PageArt;
     const int id = pokemonOfTheDay(m_today);
     DexTrackerData::markSeen(id);
     goToId(id);
@@ -100,11 +99,15 @@ void PokedexWidget::goToRandom() {
 
 void PokedexWidget::chooseForm(int index) {
     m_form = index;
-    openPage(PageArt);                  // show it off
+    if (!m_wide) return openPage(PageArt);                  // show it off
+    updateMovie();                                          // the wide window shows it already
+    update();
 }
 
 void PokedexWidget::openPage(int page) {
+    const int from = m_page;
     m_page = (page + PageCount) % PageCount;
+    if (m_wide && m_page == PageArt) m_page = page < from ? PageMore : PageDex;      // the picture is always there
     m_scroll = 0;
     updateMovie();
     update();
@@ -185,9 +188,36 @@ void PokedexWidget::movePick(int direction) {
 
 // ===================== SETTINGS AND TRACKER =====================
 
+// Switches between the tall window and the wide one
+void PokedexWidget::setWide(bool wide) {
+    const QRect before = geometry();
+    m_wide = wide;
+    QSettings().setValue("wide", wide);
+    closeList();
+    if (wide && m_page == PageArt) m_page = PageDex;
+    useColumn(wide ? WideRight : Tall);
+    setFixedSize(wide ? WIDE_W : TALL_W, wide ? WIDE_H : TALL_H);
+    m_search->setGeometry(int(m_offset.x()) + 36, NAME_Y + 7, 200, 28);
+    m_sparkle->setGeometry(artArea());
+    m_tracker->setGeometry(rect());
+
+    // Keep the bottom-right corner where it was, but stay on the screen
+    if (isVisible()) {
+        QRect after(QPoint(), size());
+        after.moveBottomRight(before.bottomRight());
+        const QRect screen = this->screen()->availableGeometry();
+        after.moveLeft(qBound(screen.left(), after.left(), screen.right() - after.width() + 1));
+        after.moveTop(qBound(screen.top(), after.top(), screen.bottom() - after.height() + 1));
+        move(after.topLeft());
+    }
+    m_scroll = 0;
+    updateMovie();
+    update();
+}
+
 void PokedexWidget::openSettings() {
     GameFilter dialog(m_games, this);
-    dialog.move(mapToGlobal(QPoint((W - dialog.width()) / 2, (H - dialog.height()) / 2)));
+    dialog.move(mapToGlobal(QPoint((width() - dialog.width()) / 2, (height() - dialog.height()) / 2)));
     if (dialog.exec() != QDialog::Accepted) return;
     m_games = dialog.selectedGames();
     GameFilter::saveGames(m_games);
@@ -219,7 +249,8 @@ void PokedexWidget::filterEntries() {
 // Starts, changes or stops the moving sprite, depending on what's on screen
 void PokedexWidget::updateMovie() {
     QString path;
-    if (m_page == PageArt && !m_listOpen && m_style == StylePixel) path = form().pictures.value(m_shiny ? "anim_s" : "anim");
+    const bool showing = m_wide || (m_page == PageArt && !m_listOpen);      // the wide window always shows it
+    if (showing && m_style == StylePixel) path = form().pictures.value(m_shiny ? "anim_s" : "anim");
     if (path == m_moviePath && (m_movie || path.isEmpty())) return;
     m_movie.reset();
     m_moviePath = path;
@@ -227,7 +258,7 @@ void PokedexWidget::updateMovie() {
     const QString file = m_images->file(path);
     if (file.isEmpty()) return;                             // still downloading: arrived() brings us back here
     m_movie = std::make_unique<QMovie>(file);
-    connect(m_movie.get(), &QMovie::frameChanged, this, [this] { update(0, PAGE_Y + SUBTABS, W, 234); });
+    connect(m_movie.get(), &QMovie::frameChanged, this, [this] { update(artArea()); });
     connect(m_movie.get(), &QMovie::finished, m_movie.get(), &QMovie::start);       // some only play once
     m_movie->start();
 }
@@ -235,7 +266,7 @@ void PokedexWidget::updateMovie() {
 // ===================== MOUSE =====================
 
 bool PokedexWidget::clickable(const QRectF& area, std::function<void()> action) {
-    const QRectF visible = area.intersected(m_clip);
+    const QRectF visible = area.intersected(m_clip).translated(m_offset);       // in the window
     if (visible.isEmpty()) return false;
     m_hotspots.append({visible, std::move(action)});
     return visible.contains(m_mouse);

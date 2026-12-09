@@ -48,7 +48,7 @@ double drawParagraph(QPainter& p, const QRectF& area, const QString& text, const
 
 // ===================== SHAPES =====================
 
-enum class Icon { Art, Dex, Stats, Evo, Forms, More, Left, Right, Down, Star, Person, Grid, Gear, Close, Sun, Shuffle, Search };
+enum class Icon { Art, Dex, Stats, Evo, Forms, More, Left, Right, Down, Star, Person, Grid, Gear, Close, Sun, Shuffle, Search, Wide, Tall };
 
 void drawBox(QPainter& p, const QRectF& area, double radius, const QColor& fill, const QColor& border, double borderWidth = 1);
 void drawIcon(QPainter& p, Icon icon, const QRectF& area, const QColor& color);
