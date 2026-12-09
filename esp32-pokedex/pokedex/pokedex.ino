@@ -1,5 +1,5 @@
 /*
-  Pokedex, sketch 3: the Poke-A-Day look, forms, sizes, trainers and the anime
+  Pokedex: the Poke-A-Day look, forms, sizes, trainers and the anime
   Board: Waveshare ESP32-S3-Touch-LCD-3.5
 
   Tap the name at the top for a list of every Pokemon. < and > go to the previous or next one.

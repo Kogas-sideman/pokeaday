@@ -1,7 +1,7 @@
 """
 build_windows.py - makes resources/dex.json, the Pokemon data inside the Windows app.
 
-It's the same data as the ESP32 Pokedex, made with the same code (../esp32-pokedex/build_dex.py),
+It's the same data as the ESP32 Pokedex, made with the same code (esp32-pokedex/build_dex.py),
 including the trainers and anime lists in esp32-pokedex/extras. Run it after editing those, then
 build the app again:
 
@@ -18,8 +18,8 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(PROJECT / "esp32-pokedex"))
+PROJECT = Path(__file__).resolve().parent.parent           # the windows folder
+sys.path.insert(0, str(PROJECT.parent / "esp32-pokedex"))
 import build_dex as dex                                    # noqa: E402
 
 SPRITES = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"

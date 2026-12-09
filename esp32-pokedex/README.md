@@ -14,19 +14,16 @@ Then copy the `pokedex` folder from inside `sd_card` to the top level of a FAT32
 
 ## Step 2: put the Pokédex on the board
 
-Open `pokedex_03_forms/pokedex_03_forms.ino` in the Arduino IDE. The Tools menu settings are
+Open `pokedex/pokedex.ino` in the Arduino IDE. The Tools menu settings are
 listed at the top of the sketch. Put the SD card in with the board unplugged, plug in USB-C,
 then press Upload.
 
 | Folder | What it is |
 |---|---|
-| `pokedex_03_forms` | Current version: the Poke-A-Day look, forms, size chart, trainers, anime |
-| `pokedex_02_info` | Version 2, up to Gen 5. Needs the old card files |
-| `pokedex_01_first_look` | First version: pictures only, slower, simpler to read |
+| `pokedex` | The Pokédex: the Poke-A-Day look, forms, size chart, trainers, anime |
 | `extras` | Anime debuts and notable trainers, as text you can edit |
 | `case` | 3D-printable case for the board and an LP103665 battery. Has its own README |
-| `screen_test_2` | Cycles red, green, blue and white. Use it if the screen goes blank |
-| `screen_test` | An earlier screen test. Its ID check never gets an answer, even from a working screen |
+| `screen_test` | Cycles red, green, blue and white. Use it if the screen goes blank |
 
 ## Using it
 

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:            # adds a "Run workflow" button
   push:
     branches: [main]
-    paths: ["src/**", "resources/**", "CMakeLists.txt", "app.rc", "app_icon.ico", ".github/workflows/windows.yml"]
+    paths: ["windows/**", ".github/workflows/windows.yml"]
 
 permissions:
   contents: read                # this can read the code, but never change it
@@ -39,7 +39,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S . -B build -A x64 "-DCMAKE_PREFIX_PATH=$env:QT"
+          cmake -S windows -B build -A x64 "-DCMAKE_PREFIX_PATH=$env:QT"
           if ($LASTEXITCODE) { exit 1 }
           cmake --build build --config Release --parallel
           if ($LASTEXITCODE) { exit 1 }

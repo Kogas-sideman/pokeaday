@@ -1,5 +1,5 @@
 """
-make_assets.py - draws the fonts and icons into pokedex_03_forms/Assets.h.
+make_assets.py - draws the fonts and icons into pokedex/Assets.h.
 
 You only need this if you want to change them. Needs:  python -m pip install pillow
 Give it the folder with JetBrains Mono, the same font Poke-A-Day uses (free, from jetbrains.com/mono):
@@ -212,7 +212,7 @@ struct Icon {
 """
     text += "".join(make_font(name, width, fonts / file) for name, width, file in FONTS)
     text += "".join(make_icon(*icon) for icon in ICONS)
-    out = Path(__file__).resolve().parent / "pokedex_03_forms" / "Assets.h"
+    out = Path(__file__).resolve().parent / "pokedex" / "Assets.h"
     out.write_text(text, encoding="utf-8")
     print("Wrote", out, f"({len(text) // 1024} KB)")
 
