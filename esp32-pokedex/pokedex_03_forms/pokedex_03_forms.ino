@@ -6,7 +6,7 @@
 
   Tabs at the bottom:
     ART ....... the picture. Tap its left or right half for the previous or next Pokemon.
-                The small tabs switch between official art, pixel sprite and 3D-style, and shiny.
+                The small tabs switch between official art, moving pixel sprite, 3D-style and shiny.
     DEX ....... Pokedex entries. Tap the lower panel's left or right half to change game
     STATS ..... base stats, height, weight and abilities
     EVO ....... evolutions. Tap one to jump to it
@@ -66,7 +66,10 @@ TouchDrvFT6X36 touch;
 
 bool ready = false;                 // true once setup() has finished without an error
 bool touchWorks = false;
-bool wasPressed = false;
+bool fingerDown = false;
+bool buttonDown = false;
+bool tapWaiting = false;            // there was a tap that hasn't been handled yet...
+int tapX = 0, tapY = 0;             // ...here
 
 unsigned long lastActivity = 0;     // when something was last pressed
 int brightness = BRIGHT;            // BRIGHT, DIM or 0 (off)
@@ -75,8 +78,15 @@ Preferences saved;                  // small memory that survives being switched
 
 // ===================== ACTIONS =====================
 
-// Loads the current form's picture in the chosen style
+// Loads the current form's picture in the chosen style. If it moves, "picture" is how it starts.
 void loadCurrentPicture() {
+  const char* folder = shiny ? STYLES[style].shinyAnimation : STYLES[style].animation;
+  animation.close();
+  if (folder && animation.open(folder, currentForm().key)) {
+    copyToPicture(animation, picture);
+    return;
+  }
+  animation.ok = false;
   loadPicture(picture, shiny ? STYLES[style].shinyFolder : STYLES[style].folder, currentForm().key);
 }
 
@@ -290,15 +300,31 @@ void checkPower() {
 
 // ===================== INPUT =====================
 
-// A press counts once, when it starts, so holding your finger down won't repeat it
-void checkInput() {
+// Notices taps and remembers the last one until checkInput() handles it. This also runs while
+// a picture is being sent, so quick taps aren't missed.
+// A tap counts once, when it starts, so holding your finger down won't repeat it.
+void watchFinger() {
+  static unsigned long lastLook = 0;
+  if (!touchWorks || millis() - lastLook < 15) return;
+  lastLook = millis();
   int16_t x[2], y[2];                       // room for two fingers
-  bool button = (digitalRead(BOOT_BUTTON) == LOW);
-  bool finger = !button && touchWorks && touch.getPoint(x, y, 2) > 0;
-  bool isPressed = button || finger;
-  bool justPressed = isPressed && !wasPressed;
-  wasPressed = isPressed;
-  if (!justPressed) return;
+  bool down = touch.getPoint(x, y, 2) > 0;
+  if (down && !fingerDown) {
+    tapWaiting = true;
+    tapX = SCREEN_FLIPPED ? SCREEN_W - 1 - x[0] : x[0];
+    tapY = SCREEN_FLIPPED ? SCREEN_H - 1 - y[0] : y[0];
+  }
+  fingerDown = down;
+}
+
+void checkInput() {
+  watchFinger();
+  bool held = (digitalRead(BOOT_BUTTON) == LOW);
+  bool button = held && !buttonDown;
+  buttonDown = held;
+  bool tapped = tapWaiting;
+  tapWaiting = false;
+  if (!button && !tapped) return;
 
   // If the screen was dim or off, the first press only wakes it up
   if (lockedByButton && !button) return;
@@ -310,9 +336,12 @@ void checkInput() {
     wakeScreen();
     goToPokemon(current + 1);
   } else {
-    if (SCREEN_FLIPPED) handleTap(SCREEN_W - 1 - x[0], SCREEN_H - 1 - y[0]);
-    else handleTap(x[0], y[0]);
+    handleTap(tapX, tapY);
   }
+}
+
+bool isAnimating() {
+  return animation.ok && page == PAGE_ART && !listOpen && brightness > 0;
 }
 
 // ===================== SETUP AND LOOP =====================
@@ -321,7 +350,9 @@ void setup() {
   Serial.begin(115200);
   pinMode(BOOT_BUTTON, INPUT_PULLUP);
 
-  if (!startScreen() || !picture.makeRoom(IMAGE_SIZE) || !mini.makeRoom(MINI_SIZE)) {
+  backdrop = (uint16_t*)ps_malloc(IMAGE_SIZE * IMAGE_SIZE * 2);
+  if (!startScreen() || !picture.makeRoom(IMAGE_SIZE) || !mini.makeRoom(MINI_SIZE)
+      || !animation.makeRoom(IMAGE_SIZE) || !backdrop) {
     Serial.println("Not enough memory. Set Tools > PSRAM to OPI PSRAM");
     return;
   }
@@ -330,7 +361,7 @@ void setup() {
 
   // This panel sometimes needs waking more than once
   wakeScreen();
-  showMessage("POKE-A-DAY", "Loading...");
+  showMessage(TITLE, "Loading...");
   wakeScreen();
   showScreen();
 
@@ -359,6 +390,7 @@ void setup() {
   loadPlace();
   goToPokemon(current);
   lastActivity = millis();
+  whileSending = watchFinger;
   ready = true;
 }
 
@@ -366,6 +398,7 @@ void loop() {
   if (ready) {
     checkInput();
     checkPower();
+    if (isAnimating() && animation.advance(millis())) drawAnimation();
   }
 
   // Report every 5 seconds, so the Serial Monitor always shows what's going on
@@ -377,5 +410,5 @@ void loop() {
                              charging ? ", charging" : "", onUsb ? ", USB" : "");
     else Serial.println("Stopped because of an error. Press RESET to see it.");
   }
-  delay(20);
+  delay(ready && isAnimating() ? 4 : 20);
 }

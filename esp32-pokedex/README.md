@@ -35,7 +35,7 @@ for each generation and a RANDOM button.
 
 | Tab | What's there |
 |---|---|
-| ART | Official art, pixel sprite or 3D-style, normal or shiny. Tap left or right to go through them |
+| ART | Official art, moving DS-style battle sprite or 3D-style, normal or shiny. Tap left or right to go through them |
 | DEX | Entries from every game |
 | STATS | Base stats, height, weight, abilities |
 | EVO | Evolutions. Tap one to go there |
@@ -62,16 +62,18 @@ Open `extras/trainers.txt` and add a line like `Cj|The best there ever was|Genga
 | `pokedex/index.csv` | One line per Pokémon: `id,name,type1,type2` |
 | `pokedex/data/0025.json` | Everything that's text: entries, evolutions, forms, trainers, debuts |
 | `pokedex/art/0025.bin` | Official artwork |
-| `pokedex/pixel/0025.bin` | Pixel sprite |
+| `pokedex/anim/0025.bin` | Moving pixel sprite, in the style of Black and White |
+| `pokedex/pixel/0025.bin` | Still pixel sprite, only for the few forms that don't have a moving one |
 | `pokedex/home/0025.bin` | 3D-style render |
-| `art_s`, `pixel_s`, `home_s` | Shiny versions of the same three |
+| `art_s`, `anim_s`, `pixel_s`, `home_s` | Shiny versions |
 | `pokedex/mini/0025.bin` | Small official artwork, for lists |
 
 Forms have higher numbers: `10034` is Mega Charizard X. The `key` in the JSON says which.
 
 Big pictures are 240 × 240 and small ones 72 × 72. Each file has all the colors first (RGB565, 2 bytes
 per pixel, low byte first), then how solid each pixel is (0 to 15, two pixels per byte). That's
-144,000 and 12,960 bytes, always.
+144,000 and 12,960 bytes, always. Moving sprites have their own format: `to_animation()` in
+`build_dex.py` explains it.
 
 ## Credits
 

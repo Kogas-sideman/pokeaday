@@ -20,6 +20,7 @@ import io
 import json
 import os
 import re
+import struct
 import sys
 import time
 import unicodedata
@@ -50,6 +51,16 @@ IMAGE_SETS = {
     "home":    ("other", "home", "front_default"),
     "home_s":  ("other", "home", "front_shiny"),
 }
+
+# Animated battle sprites in the style of Black and White, for the Nintendo DS. Newer Pokemon
+# weren't in those games, so fans drew theirs to match.
+ANIMATED = ("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon"
+            "/versions/generation-v/black-white/animated")
+ANIMATION_SETS = {"anim": "", "anim_s": "/shiny"}          # folder on the card -> folder online
+STILL_SETS = ("pixel", "pixel_s")                          # only needed if there's no animation
+
+# How long the ESP32 takes to send one pixel to the screen, in milliseconds
+PIXEL_MS = 0.00303
 
 # PokeAPI's stat names -> the short names Poke-A-Day uses
 STAT_NAMES = {
@@ -438,6 +449,111 @@ def fit_picture(png_bytes, size, is_pixel_art):
     return square
 
 
+# ===================== ANIMATIONS =====================
+
+def read_gif(gif_bytes):
+    """A GIF's frames and how many milliseconds each one lasts. Frames that stay the same are joined."""
+    frames, times = [], []
+    with Image.open(io.BytesIO(gif_bytes)) as gif:
+        for number in range(gif.n_frames):
+            gif.seek(number)
+            frame = np.asarray(gif.convert("RGBA"))
+            duration = gif.info.get("duration") or 100
+            if frames and np.array_equal(frames[-1], frame):
+                times[-1] += duration
+            else:
+                frames.append(frame)
+                times.append(duration)
+    return np.stack(frames), times
+
+
+def choose_scale(solid, frames, times):
+    """
+    How many times to enlarge an animation: 3 if it fits, but less if that's more than the
+    ESP32 can send in time. It only has to send the part that changes.
+    """
+    height, width = solid.shape
+    changed = 0
+    for before, after in zip(np.roll(frames, 1, axis=0), frames):
+        rows, columns = np.where((before != after).any(axis=-1))
+        if len(rows):
+            changed += (np.ptp(rows) + 1) * (np.ptp(columns) + 1)
+    for scale in (3, 2):
+        if max(width, height) * scale <= IMAGE_SIZE - 8 and \
+                changed * scale * scale * PIXEL_MS < 0.8 * sum(times):
+            return scale
+    return 2 if max(width, height) * 2 <= IMAGE_SIZE else 1
+
+
+def to_animation(gif_bytes):
+    """
+    Turn a GIF into a file the ESP32 can play:
+        4 bytes   "ANI1"
+        4 bytes   width, height, scale, and one spare
+        4 bytes   number of steps, number of pictures (2 bytes each)
+        512 bytes 256 colors as RGB565. Color 0 means see-through
+        4 bytes for each step: which picture, and for how many milliseconds
+        the pictures, one byte per pixel
+    Pictures that come back later in the animation are stored once.
+    """
+    frames, times = read_gif(gif_bytes)
+    solid = (frames[..., 3] >= 128)
+    ever = solid.any(axis=0)                               # everywhere it ever reaches
+    rows, columns = np.where(ever)
+    box = np.s_[:, rows.min():rows.max() + 1, columns.min():columns.max() + 1]
+    frames, solid = frames[box], solid[box]
+    frames = np.where(solid[..., None], frames, 0)         # so that see-through is always the same
+    scale = choose_scale(solid[0], frames, times)
+
+    color = (frames[..., 0].astype(np.uint32) >> 3 << 11 | frames[..., 1].astype(np.uint32) >> 2 << 5
+             | frames[..., 2].astype(np.uint32) >> 3) + 1
+    color[~solid] = 0                                      # 0 = see-through, others are color + 1
+    used, index = np.unique(color, return_inverse=True)
+    if used[0] != 0:
+        used, index = np.concatenate([[0], used]), index + 1
+    if len(used) > 256:
+        raise ValueError(f"{len(used)} colors in one animation")
+    index = index.reshape(color.shape).astype(np.uint8)
+    palette = np.zeros(256, "<u2")
+    palette[1:len(used)] = used[1:] - 1
+
+    pictures, steps = {}, []
+    for picture, duration in zip(index, times):
+        number = pictures.setdefault(picture.tobytes(), len(pictures))
+        steps.append((number, min(duration, 65535)))
+    height, width = index.shape[1:]
+    if max(width, height) > IMAGE_SIZE:
+        raise ValueError(f"animation is too big: {width} x {height}")
+    return b"".join([b"ANI1", struct.pack("<BBBxHH", width, height, scale, len(steps), len(pictures)),
+                     palette.tobytes(), *(struct.pack("<HH", *step) for step in steps), *pictures])
+
+
+def build_animations(root, key, sprites):
+    """Returns True if this form has an animation, and now it's on the card."""
+    paths = [image_path(root, set_name, key) for set_name in ANIMATION_SETS]
+    if not all(path.exists() for path in paths):
+        still = sprites.get("front_default")
+        name = Path(still).stem if still else str(key)     # "201-b.png" -> "201-b"
+        try:
+            # Both first, so there's never a normal one without its shiny
+            gifs = [download(f"{ANIMATED}{folder}/{name}.gif") for folder in ANIMATION_SETS.values()]
+        except FileNotFoundError:
+            return False
+        try:
+            animations = [to_animation(gif) for gif in gifs]
+        except (ValueError, Image.DecompressionBombError) as error:
+            print(f"Using a still sprite for {name}: {error}", flush=True)     # too big, or damaged
+            return False
+        for path, animation in zip(paths, animations):
+            save(path, animation)
+    for set_name in STILL_SETS:                            # the animation replaces these
+        try:
+            image_path(root, set_name, key).unlink(missing_ok=True)
+        except PermissionError:
+            pass                                           # it only wastes a little space
+    return True
+
+
 # ===================== FILES =====================
 
 def data_path(root, pokemon_id):
@@ -469,14 +585,25 @@ def read_data(root, pokemon_id):
     return data if data.get("version") == VERSION else None
 
 
-def pictures_done(root, key):
-    return (all(has_size(image_path(root, s, key), image_bytes(IMAGE_SIZE)) for s in IMAGE_SETS)
+def pictures_done(root, form):
+    if "animated" not in form:                    # made before there were animations
+        return False
+    key = form["key"]
+    if form["animated"]:
+        needed = [s for s in IMAGE_SETS if s not in STILL_SETS]
+        if not all(image_path(root, s, key).exists() for s in ANIMATION_SETS):
+            return False
+    else:
+        needed = IMAGE_SETS
+    return (all(has_size(image_path(root, s, key), image_bytes(IMAGE_SIZE)) for s in needed)
             and has_size(image_path(root, "mini", key), image_bytes(MINI_SIZE)))
 
 
-def build_pictures(root, key, sprites):
+def build_pictures(root, key, sprites, animated):
     downloaded = {}                               # styles that fall back can share one download
     for set_name in IMAGE_SETS:
+        if animated and set_name in STILL_SETS:
+            continue
         path = image_path(root, set_name, key)
         mini = image_path(root, "mini", key) if set_name == "art" else None
         if has_size(path, image_bytes(IMAGE_SIZE)) and \
@@ -498,14 +625,19 @@ def build_pictures(root, key, sprites):
 def build_pokemon(root, pokemon_id, text_only=False):
     """Build every file for one Pokemon and its forms. Returns False if it was already done."""
     old = read_data(root, pokemon_id)
-    if old and not text_only and all(pictures_done(root, form["key"]) for form in old["forms"]):
+    if old and not text_only and all(pictures_done(root, form) for form in old["forms"]):
         return False
 
     species = get_json(f"/api/v2/pokemon-species/{pokemon_id}/")
     forms = list_forms(species)
-    if not text_only:
-        for form, sprites in forms:
-            build_pictures(root, form["key"], sprites)
+    was_animated = {form["key"]: int(form["animated"]) for form in (old or {}).get("forms", [])
+                    if "animated" in form}
+    for form, sprites in forms:
+        if not text_only:
+            form["animated"] = int(build_animations(root, form["key"], sprites))     # 1 or 0
+            build_pictures(root, form["key"], sprites, form["animated"])
+        elif form["key"] in was_animated:
+            form["animated"] = was_animated[form["key"]]
 
     evolutions = []
     if species.get("evolution_chain"):
@@ -546,11 +678,26 @@ def build_index(root):
     return len(lines)
 
 
+def first_frame(data):
+    """The first picture of an animation, for --preview."""
+    width, height, scale, steps, pictures = struct.unpack_from("<BBBxHH", data, 4)
+    palette = np.frombuffer(data, "<u2", 256, 12)
+    start = 524 + steps * 4 + struct.unpack_from("<H", data, 524)[0] * width * height
+    index = np.frombuffer(data, np.uint8, width * height, start).reshape(height, width)
+    color = palette[index].astype(np.uint32)
+    rgba = np.stack([(color >> 11) * 255 // 31, (color >> 5 & 63) * 255 // 63, (color & 31) * 255 // 31,
+                     (index > 0) * 255], axis=-1).astype(np.uint8)
+    return Image.fromarray(rgba, "RGBA").resize((width * scale, height * scale), Image.Resampling.NEAREST)
+
+
 def make_preview(root, key):
     """Turn the .bin files back into one PNG, to check them without the ESP32."""
     sheet = Image.new("RGB", (IMAGE_SIZE * 3, IMAGE_SIZE * 2), (40, 44, 52))
     for i, set_name in enumerate(IMAGE_SETS):
-        picture = from_card_format(image_path(root, set_name, key).read_bytes(), IMAGE_SIZE)
+        if image_path(root, set_name, key).exists():
+            picture = from_card_format(image_path(root, set_name, key).read_bytes(), IMAGE_SIZE)
+        else:
+            picture = first_frame(image_path(root, set_name.replace("pixel", "anim"), key).read_bytes())
         sheet.paste(picture, ((i // 2) * IMAGE_SIZE, (i % 2) * IMAGE_SIZE), picture)
     out = root.parent.parent / f"preview_{key:04d}.png"
     sheet.save(out)

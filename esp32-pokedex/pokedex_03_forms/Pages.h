@@ -41,12 +41,14 @@ struct ArtStyle {
   const char* label;
   const char* folder;
   const char* shinyFolder;
+  const char* animation;          // moving versions, or nullptr if there aren't any
+  const char* shinyAnimation;
 };
 const int STYLE_COUNT = 3;
 const ArtStyle STYLES[STYLE_COUNT] = {
-  { "ART", "art", "art_s" },
-  { "PIXEL", "pixel", "pixel_s" },
-  { "3D", "home", "home_s" },
+  { "ART", "art", "art_s", nullptr, nullptr },
+  { "PIXEL", "pixel", "pixel_s", "anim", "anim_s" },
+  { "3D", "home", "home_s", nullptr, nullptr },
 };
 
 enum MoreView { MORE_SIZE, MORE_TRAINERS, MORE_ANIME, MORE_COUNT };
@@ -72,6 +74,8 @@ int listTop = 0;                  // the first one in it
 
 Picture picture;                  // the big one, 240 x 240
 Picture mini;                     // a small one, 72 x 72, reused for each item in a list
+Animation animation;              // the moving sprite, if the PIXEL style has one
+uint16_t* backdrop = nullptr;     // what's behind the big picture, to put back between its moves
 
 const Form& currentForm() {
   static const Form NONE;         // in case the file couldn't be read
@@ -116,11 +120,25 @@ void drawBattery() {
   if (charging) drawIcon(ICON_BOLT, right - textWidth(String(batteryPercent) + "%", FONT_SMALL) - 13, 11, COLOR_GOLD);
 }
 
+const char* const TITLE = "POK\x81" "DEX";      // \x81 is our font's capital E with an accent
+
 void drawHeader() {
-  fillRect(0, 0, SCREEN_W, HEADER_H, COLOR_SURFACE);
-  fillRect(0, HEADER_H - 1, SCREEN_W, 1, COLOR_LINE);
-  drawLight(19, 16, 9);
-  drawText("POKE-A-DAY", 37, 9, FONT_SMALL, COLOR_ACCENT, 3);
+  // A red plate with a slanted end, like the lid of the device, on a dark bar
+  const int plateW = 158;
+  for (int y = 0; y < HEADER_H; y++) {
+    int edge = plateW - y * 20 / HEADER_H;          // the plate gets narrower on the way down
+    int shade = 32 - y * 13 / HEADER_H;             // and darker
+    uint16_t red = mix(0, COLOR(0xD03A30), shade);
+    fillRect(0, y, edge, 1, red);
+    fillRect(edge, y, SCREEN_W - edge, 1, COLOR_SURFACE);
+    drawPixel(edge, y, red, 16);                    // softens the slanted edge
+    fillRect(edge + 5, y, 3, 1, red, 22);           // a thin stripe next to it
+  }
+  fillRect(0, 0, plateW, 1, 0xFFFF, 8);             // light catching the top
+  fillRect(0, HEADER_H - 1, SCREEN_W, 1, COLOR_BLACK);
+  drawLight(20, 16, 10);
+  drawText(TITLE, 42, 7, FONT_MEDIUM, mix(0, COLOR(0xD03A30), 12), 2);       // shadow
+  drawText(TITLE, 41, 5, FONT_MEDIUM, COLOR_TEXT, 2);
   drawBattery();
 }
 
@@ -255,6 +273,36 @@ void drawScanner(int top, int height) {
 
 // ===================== ART =====================
 
+const int ART_Y = PAGE_Y + SUBTABS_H, ART_H = 252;          // the glowing area
+const int PICTURE_X = 40, PICTURE_Y = ART_Y + 6;            // the 240 x 240 picture in it
+
+void drawShinyStars() {
+  const int STARS[][3] = { { 46, 60, 18 }, { 264, 44, 24 }, { 284, 150, 14 }, { 30, 166, 14 }, { 66, 24, 12 }, { 252, 214, 18 } };
+  for (const int* s : STARS) drawIcon(ICON_STAR, s[0] - s[2] / 2, ART_Y + s[1] - s[2] / 2, s[2], s[2], COLOR_GOLD);
+}
+
+void saveBackdrop() {
+  for (int y = 0; y < picture.size; y++) {
+    memcpy(backdrop + y * picture.size, canvas + (PICTURE_Y + y) * SCREEN_W + PICTURE_X, picture.size * 2);
+  }
+}
+
+// Draws the animation's new picture over the old one, and sends only that part of the screen
+void drawAnimation() {
+  const int scale = animation.scale, w = animation.w * scale, h = animation.h * scale;
+  const int left = (picture.size - w) / 2, top = (picture.size - h) / 2;
+  for (int y = 0; y < h; y++) {
+    uint16_t* to = canvas + (PICTURE_Y + top + y) * SCREEN_W + PICTURE_X + left;
+    memcpy(to, backdrop + (top + y) * picture.size + left, w * 2);
+    for (int x = 0; x < animation.w; x++) {
+      uint16_t color;
+      if (!animation.colorAt(x, y / scale, color)) continue;
+      for (int i = 0; i < scale; i++) to[x * scale + i] = color;
+    }
+  }
+  showScreen(PICTURE_Y + top, PICTURE_Y + top + h - 1);
+}
+
 void drawArtPage() {
   const char* const labels[] = { STYLES[0].label, STYLES[1].label, STYLES[2].label };
   drawSubTabs(labels, STYLE_COUNT, style, 220);
@@ -263,7 +311,7 @@ void drawArtPage() {
   drawIcon(ICON_STAR, 230, PAGE_Y + 7, 15, 15, shinyColor);
   drawText("SHINY", 251, PAGE_Y + 6, FONT_SMALL, shinyColor, 2);
 
-  const int top = PAGE_Y + SUBTABS_H, height = 252;
+  const int top = ART_Y, height = ART_H;
   drawGlow(top, height);
   drawScanner(top, height);
   if (pokemon.rank.length()) {
@@ -274,7 +322,7 @@ void drawArtPage() {
   }
   if (picture.ok) {
     // A soft shadow on the floor
-    int x = (SCREEN_W - picture.size) / 2, y = top + 6;
+    int x = PICTURE_X, y = PICTURE_Y;
     int middle = x + (picture.left + picture.right) / 2, half = (picture.right - picture.left) * 4 / 10;
     for (int dy = -9; dy <= 9; dy++) {
       for (int dx = -half; dx <= half; dx++) {
@@ -282,14 +330,16 @@ void drawArtPage() {
         if (away < 256) drawPixel(middle + dx, y + picture.bottom - 4 + dy, 0, (256 - away) * 22 / 256);
       }
     }
+    if (animation.ok) {                             // it moves in front of everything that's here so far
+      if (shiny) drawShinyStars();
+      saveBackdrop();
+      animation.restart();
+    }
     drawPicture(picture, x, y, picture.size);
   } else {
     drawCentered("No picture", SCREEN_W / 2, top + height / 2 - 10, FONT_BODY, COLOR_DIM);
   }
-  if (shiny) {
-    const int STARS[][3] = { { 46, 60, 18 }, { 264, 44, 24 }, { 284, 150, 14 }, { 30, 166, 14 }, { 66, 24, 12 }, { 252, 214, 18 } };
-    for (const int* s : STARS) drawIcon(ICON_STAR, s[0] - s[2] / 2, top + s[1] - s[2] / 2, s[2], s[2], COLOR_GOLD);
-  }
+  if (shiny && !animation.ok) drawShinyStars();
 
   fillRect(0, top + height, SCREEN_W, TABS_Y - top - height, COLOR_BG);
   fillRect(0, top + height, SCREEN_W, 1, COLOR_LINE);

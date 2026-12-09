@@ -35,6 +35,10 @@ uint16_t* canvas = nullptr;
 uint16_t* onScreen = nullptr;   // a copy of what the screen is showing now
 bool screenKnown = false;       // false if we can't be sure what it's showing
 
+// Sending a whole screen takes almost half a second. If this is set to a function, it gets
+// called during that time, so the sketch can keep an eye on other things.
+void (*whileSending)() = nullptr;
+
 // One register controls many pins at once. Each pin is one bit in it.
 const uint32_t MOSI_BIT = 1UL << LCD_MOSI;
 const uint32_t SCLK_BIT = 1UL << LCD_SCLK;
@@ -70,18 +74,22 @@ void sendArea(int left, int top, int right, int bottom) {
       sendByte(row[x] >> 8);
       sendByte(row[x] & 0xFF);
     }
+    if (whileSending) whileSending();
   }
 }
 
-// Sends whatever is different from what's on the screen
-void showScreen() {
+// Sends whatever is different from what's on the screen. If you know that only some rows
+// changed, saying which ones saves time.
+void showScreen(int firstRow = 0, int lastRow = SCREEN_H - 1) {
   if (!screenKnown) {
+    firstRow = 0;
+    lastRow = SCREEN_H - 1;
     sendArea(0, 0, SCREEN_W - 1, SCREEN_H - 1);
   } else {
     const int MAX_GAP = 4;      // if changes are closer together than this, send them as one
     int top = -1, bottom = 0, left = 0, right = 0;        // the rectangle we're building
-    for (int y = 0; y <= SCREEN_H; y++) {
-      if (y < SCREEN_H) {
+    for (int y = firstRow; y <= lastRow + 1; y++) {
+      if (y <= lastRow) {
         const uint16_t* now = canvas + y * SCREEN_W;
         const uint16_t* before = onScreen + y * SCREEN_W;
         if (memcmp(now, before, SCREEN_W * 2) != 0) {
@@ -98,13 +106,13 @@ void showScreen() {
           bottom = y;
         }
       }
-      if (top >= 0 && (y == SCREEN_H || y - bottom > MAX_GAP)) {
+      if (top >= 0 && (y > lastRow || y - bottom > MAX_GAP)) {
         sendArea(left, top, right, bottom);
         top = -1;
       }
     }
   }
-  memcpy(onScreen, canvas, SCREEN_BYTES);
+  memcpy(onScreen + firstRow * SCREEN_W, canvas + firstRow * SCREEN_W, (lastRow - firstRow + 1) * SCREEN_W * 2);
   screenKnown = true;
 }
 

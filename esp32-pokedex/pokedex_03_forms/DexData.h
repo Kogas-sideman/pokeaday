@@ -191,6 +191,7 @@ public:
     if (*p == '"') text();
     else if (*p == '{') { if (open('{', '}')) do { key(); skip(); } while (more('}')); }
     else if (*p == '[') { if (open('[', ']')) do skip(); while (more(']')); }
+    else if (isalpha(*p)) while (isalpha(*p)) p++;      // true, false or null
     else number();
   }
 
@@ -373,4 +374,123 @@ bool loadPicture(Picture& picture, const char* folder, int key) {
   file.close();
   if (picture.ok) picture.findEdges();
   return picture.ok;
+}
+
+// ===================== ANIMATIONS =====================
+
+// A moving sprite. The file stays open, and each picture is read when it's needed.
+// build_dex.py explains what's in the file.
+class Animation {
+public:
+  bool ok = false;                // is there one to play?
+  int w = 0, h = 0, scale = 1;    // every pixel is drawn scale x scale big
+
+  bool makeRoom(int size) {
+    maxSize = size;
+    pixels = (uint8_t*)ps_malloc(size * size);
+    return pixels != nullptr;
+  }
+
+  bool open(const char* folder, int key) {
+    close();
+    char path[40];
+    snprintf(path, sizeof(path), "/pokedex/%s/%04d.bin", folder, key);
+    file = SD_MMC.open(path);
+    if (!file) return false;
+
+    uint8_t head[12];
+    if (file.read(head, sizeof(head)) != sizeof(head) || memcmp(head, "ANI1", 4) != 0) return false;
+    w = head[4];
+    h = head[5];
+    scale = head[6];
+    int stepCount = head[8] | head[9] << 8;
+    int pictureCount = head[10] | head[11] << 8;
+    picturesAt = sizeof(head) + sizeof(palette) + stepCount * sizeof(Step);
+    if (w < 1 || h < 1 || scale < 1 || w * scale > maxSize || h * scale > maxSize || stepCount < 1) return false;
+    if (file.size() != picturesAt + (size_t)pictureCount * w * h) return false;
+
+    steps.resize(stepCount);
+    size_t stepBytes = stepCount * sizeof(Step);
+    if (file.read((uint8_t*)palette, sizeof(palette)) != sizeof(palette)) return false;
+    if (file.read((uint8_t*)steps.data(), stepBytes) != stepBytes) return false;
+    for (const Step& s : steps) if (s.picture >= pictureCount) return false;
+    ok = true;
+    restart();
+    ok = loadStep();
+    return ok;
+  }
+
+  void close() {
+    if (file) file.close();
+    ok = false;
+    loaded = -1;
+  }
+
+  void restart() {
+    step = 0;
+    nextAt = 0;
+  }
+
+  // Moves on if it's time to. Returns true if there's a new picture to draw.
+  bool advance(unsigned long now) {
+    if (!ok) return false;
+    if (nextAt == 0) nextAt = now + steps[step].ms;                 // only just started
+    if ((long)(now - nextAt) < 0) return false;
+    // If the screen can't keep up, skip some pictures instead of slowing down
+    for (size_t i = 0; i < steps.size() && (long)(now - nextAt) >= 0; i++) {
+      step = (step + 1) % steps.size();
+      nextAt += steps[step].ms;
+    }
+    if ((long)(now - nextAt) >= 0) nextAt = now + steps[step].ms;   // it had been paused for long
+    if (steps[step].picture == loaded) return false;
+    ok = loadStep();
+    return ok;
+  }
+
+  // The color of a pixel, if it isn't see-through
+  bool colorAt(int x, int y, uint16_t& color) const {
+    uint8_t index = pixels[y * w + x];
+    color = palette[index];
+    return index != 0;
+  }
+
+private:
+  struct Step {
+    uint16_t picture, ms;
+  };
+  File file;
+  int maxSize = 0;
+  uint8_t* pixels = nullptr;      // the picture we're at, as numbers in the palette
+  uint16_t palette[256];
+  std::vector<Step> steps;
+  size_t picturesAt = 0;          // where the pictures start in the file
+  int step = 0;
+  int loaded = -1;                // which picture is in "pixels"
+  unsigned long nextAt = 0;       // when it's time for the next step
+
+  bool loadStep() {
+    if (steps[step].picture == loaded) return true;
+    size_t size = w * h;
+    if (!file.seek(picturesAt + steps[step].picture * size) || file.read(pixels, size) != size) return false;
+    loaded = steps[step].picture;
+    return true;
+  }
+};
+
+// Turns the picture an animation is at into a normal one, so every page can use it
+void copyToPicture(const Animation& animation, Picture& picture) {
+  memset(picture.color, 0, picture.bytes());
+  int left = (picture.size - animation.w * animation.scale) / 2;
+  int top = (picture.size - animation.h * animation.scale) / 2;
+  for (int y = 0; y < animation.h * animation.scale; y++) {
+    for (int x = 0; x < animation.w * animation.scale; x++) {
+      uint16_t color;
+      if (!animation.colorAt(x / animation.scale, y / animation.scale, color)) continue;
+      int i = (top + y) * picture.size + left + x;
+      picture.color[i] = color;
+      picture.solid[i / 2] |= 15 << (i % 2 * 4);
+    }
+  }
+  picture.ok = true;
+  picture.findEdges();
 }
