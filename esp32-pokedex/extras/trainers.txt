@@ -1,0 +1,188 @@
+# Notable trainers and their best-known Pokemon. Add your own!
+# Each line is:  name|who they are|Pokemon, separated by commas
+# Checked against each trainer's page on Bulbapedia, December 7, 2026. Used by build_dex.py.
+
+Ash|Anime hero|Pikachu,Bulbasaur,Charizard,Squirtle,Pidgeot,Butterfree,Snorlax,Kingler,Muk,Tauros,Lapras,Primeape,Bayleef,Quilava,Totodile,Noctowl,Heracross,Donphan,Swellow,Sceptile,Corphish,Torkoal,Glalie,Staraptor,Torterra,Infernape,Buizel,Gliscor,Gible,Snivy,Oshawott,Pignite,Unfezant,Scraggy,Leavanny,Palpitoad,Boldore,Krookodile,Greninja,Talonflame,Hawlucha,Noivern,Goodra,Rowlet,Incineroar,Lycanroc,Naganadel,Melmetal,Dragonite,Gengar,Lucario,Sirfetch'd,Dracovish
+Misty|Cerulean Gym Leader|Starmie,Staryu,Psyduck,Togepi,Gyarados,Corsola,Politoed,Goldeen,Horsea,Azurill
+Brock|Pewter Gym Leader|Onix,Geodude,Crobat,Vulpix,Steelix,Forretress,Ludicolo,Marshtomp,Bonsly,Sudowoodo,Croagunk,Chansey,Blissey
+Jessie|Team Rocket|Arbok,Ekans,Wobbuffet,Lickitung,Seviper,Dustox,Yanmega,Woobat,Frillish,Gourgeist,Mimikyu
+James|Team Rocket|Weezing,Koffing,Victreebel,Growlithe,Cacnea,Chimecho,Carnivine,Mime Jr.,Yamask,Amoonguss,Inkay,Mareanie,Morpeko
+Team Rocket|Talks and walks upright|Meowth
+May|Anime Coordinator|Blaziken,Beautifly,Skitty,Venusaur,Munchlax,Glaceon,Wartortle
+Dawn|Anime Coordinator|Piplup,Buneary,Pachirisu,Mamoswine,Togekiss,Quilava
+Gary Oak|Anime rival|Blastoise,Umbreon,Electivire,Arcanine,Nidoqueen,Scizor,Golem
+Iris|Unova Champion|Haxorus,Axew,Excadrill,Emolga,Dragonite,Hydreigon
+Cilan|Striaton Gym Leader|Pansage,Crustle,Dwebble,Stunfisk
+Chili|Striaton Gym Leader|Pansear
+Cress|Striaton Gym Leader|Panpour
+Serena|Anime Performer|Delphox,Braixen,Fennekin,Pancham,Sylveon
+Clemont|Lumiose Gym Leader|Luxray,Heliolisk,Bunnelby,Diggersby,Chespin,Magneton,Emolga
+Bonnie|Clemont's sister|Dedenne
+Lana|Alola Trial Captain|Primarina,Popplio,Araquanid,Lapras
+Kiawe|Alola Trial Captain|Turtonator,Marowak,Charizard
+Mallow|Alola Trial Captain|Tsareena,Steenee,Shaymin
+Lillie|Anime friend|Vulpix,Magearna
+Sophocles|Alola Trial Captain|Togedemaru,Vikavolt,Charjabug
+Goh|Anime hero|Cinderace,Inteleon,Grookey
+Paul|Anime rival|Electivire,Torterra,Magmortar,Ursaring
+Alain|Anime rival|Charizard,Metagross,Tyranitar,Weavile,Bisharp
+Liko|Horizons hero|Sprigatito,Floragato,Meowscarada,Hatenna,Terapagos
+Roy|Horizons hero|Fuecoco,Crocalor,Wattrel,Kilowattrel
+Friede|Horizons captain|Charizard,Pikachu
+Dot|Horizons hero|Quaxly,Quaxwell,Quaquaval,Tinkatink,Tinkaton
+Red|Kanto Champion|Pikachu,Charizard,Venusaur,Blastoise,Snorlax,Espeon,Lapras
+Blue|Kanto Champion|Pidgeot,Alakazam,Rhydon,Exeggutor,Gyarados,Arcanine,Tyranitar,Machamp
+Lance|Kanto & Johto Champion|Dragonite,Gyarados,Aerodactyl,Dragonair,Charizard
+Lorelei|Kanto Elite Four|Lapras,Jynx,Dewgong,Cloyster,Slowbro
+Bruno|Elite Four|Machamp,Hitmonlee,Hitmonchan,Onix,Hitmontop
+Agatha|Kanto Elite Four|Gengar,Arbok,Golbat,Haunter
+Lt. Surge|Vermilion Gym Leader|Raichu,Electrode,Voltorb,Magneton,Electabuzz
+Erika|Celadon Gym Leader|Vileplume,Victreebel,Tangela,Bellossom
+Koga|Fuchsia Gym Leader|Weezing,Muk,Crobat,Venomoth
+Sabrina|Saffron Gym Leader|Alakazam,Kadabra,Mr. Mime,Espeon
+Blaine|Cinnabar Gym Leader|Arcanine,Rapidash,Magmar,Magcargo
+Giovanni|Team Rocket Boss|Persian,Rhydon,Nidoking,Nidoqueen,Dugtrio,Rhyperior,Mewtwo
+Janine|Fuchsia Gym Leader|Venomoth,Ariados,Weezing
+Falkner|Violet Gym Leader|Pidgeotto,Pidgey,Pidgeot
+Bugsy|Azalea Gym Leader|Scyther,Metapod,Kakuna
+Whitney|Goldenrod Gym Leader|Miltank,Clefairy
+Morty|Ecruteak Gym Leader|Gengar,Haunter,Gastly
+Chuck|Cianwood Gym Leader|Poliwrath,Primeape
+Jasmine|Olivine Gym Leader|Steelix,Magnemite,Ampharos
+Pryce|Mahogany Gym Leader|Piloswine,Dewgong,Seel
+Clair|Blackthorn Gym Leader|Kingdra,Dragonair
+Will|Johto Elite Four|Xatu,Slowbro,Jynx,Exeggutor
+Karen|Johto Elite Four|Houndoom,Umbreon,Murkrow,Gengar,Vileplume
+Silver|Johto rival|Sneasel,Crobat,Feraligatr,Typhlosion,Meganium
+Roxanne|Rustboro Gym Leader|Nosepass,Geodude
+Brawly|Dewford Gym Leader|Makuhita,Hariyama,Machop
+Wattson|Mauville Gym Leader|Manectric,Magneton,Voltorb
+Flannery|Lavaridge Gym Leader|Torkoal,Slugma,Camerupt
+Norman|Petalburg Gym Leader|Slaking,Vigoroth,Spinda
+Winona|Fortree Gym Leader|Altaria,Skarmory,Pelipper
+Tate & Liza|Mossdeep Gym Leaders|Solrock,Lunatone,Claydol,Xatu
+Wallace|Hoenn Champion|Milotic,Wailord,Ludicolo,Whiscash
+Juan|Sootopolis Gym Leader|Kingdra,Luvdisc
+Sidney|Hoenn Elite Four|Absol,Mightyena,Shiftry
+Phoebe|Hoenn Elite Four|Dusclops,Sableye,Banette,Dusknoir
+Glacia|Hoenn Elite Four|Walrein,Glalie,Froslass
+Drake|Hoenn Elite Four|Salamence,Flygon,Shelgon,Altaria
+Steven|Hoenn Champion|Metagross,Skarmory,Aggron,Cradily,Armaldo,Claydol
+Wally|Hoenn rival|Gallade,Ralts,Gardevoir,Altaria
+Zinnia|Lorekeeper|Goodra,Salamence,Tyrantrum,Rayquaza
+Maxie|Team Magma Boss|Camerupt,Groudon,Mightyena
+Archie|Team Aqua Boss|Sharpedo,Kyogre,Mightyena
+Brandon|Pyramid King|Regirock,Regice,Registeel
+Roark|Oreburgh Gym Leader|Cranidos,Rampardos,Onix,Geodude
+Gardenia|Eterna Gym Leader|Roserade,Turtwig,Cherrim
+Maylene|Veilstone Gym Leader|Lucario,Meditite,Machoke
+Crasher Wake|Pastoria Gym Leader|Floatzel,Quagsire,Gyarados
+Fantina|Hearthome Gym Leader|Mismagius,Drifblim,Gengar
+Byron|Canalave Gym Leader|Bastiodon,Steelix,Bronzor
+Candice|Snowpoint Gym Leader|Abomasnow,Froslass,Sneasel,Piloswine
+Volkner|Sunyshore Gym Leader|Electivire,Luxray,Raichu,Jolteon
+Aaron|Sinnoh Elite Four|Drapion,Vespiquen,Yanmega,Heracross
+Bertha|Sinnoh Elite Four|Hippowdon,Rhyperior,Gliscor
+Flint|Sinnoh Elite Four|Infernape,Rapidash,Magmortar,Houndoom
+Lucian|Sinnoh Elite Four|Bronzong,Gallade,Alakazam,Espeon
+Cynthia|Sinnoh Champion|Garchomp,Spiritomb,Milotic,Lucario,Roserade,Togekiss,Gastrodon,Braviary
+Cyrus|Team Galactic Boss|Weavile,Honchkrow,Gyarados,Crobat,Houndoom
+Palmer|Tower Tycoon|Dragonite,Rhyperior,Milotic
+Barry|Sinnoh rival|Staraptor,Munchlax,Snorlax
+Riley|Iron Island trainer|Lucario,Riolu
+Volo|Hisui merchant|Spiritomb,Garchomp,Togekiss,Giratina
+Adaman|Diamond Clan leader|Leafeon
+Irida|Pearl Clan leader|Glaceon
+Lenora|Nacrene Gym Leader|Watchog,Herdier
+Burgh|Castelia Gym Leader|Leavanny,Dwebble,Whirlipede
+Elesa|Nimbasa Gym Leader|Zebstrika,Emolga
+Clay|Driftveil Gym Leader|Excadrill,Krokorok
+Skyla|Mistralton Gym Leader|Swanna,Swoobat,Unfezant
+Brycen|Icirrus Gym Leader|Beartic,Cryogonal,Vanillish
+Drayden|Opelucid Gym Leader|Haxorus,Druddigon,Fraxure
+Roxie|Virbank Gym Leader|Whirlipede,Koffing
+Marlon|Humilau Gym Leader|Jellicent,Carracosta,Wailord
+Cheren|Aspertia Gym Leader|Lillipup,Stoutland,Patrat
+Shauntal|Unova Elite Four|Chandelure,Cofagrigus,Golurk,Jellicent
+Marshal|Unova Elite Four|Conkeldurr,Throh,Sawk,Mienshao
+Grimsley|Unova Elite Four|Bisharp,Liepard,Scrafty,Krookodile
+Caitlin|Unova Elite Four|Gothitelle,Reuniclus,Musharna,Sigilyph
+Alder|Unova Champion|Volcarona,Bouffalant,Escavalier,Accelgor,Vanilluxe
+Ghetsis|Team Plasma|Hydreigon,Cofagrigus,Seismitoad,Bisharp
+N|Team Plasma King|Zoroark,Zekrom,Reshiram,Klinklang,Carracosta,Archeops,Vanilluxe
+Colress|Team Plasma|Klinklang,Magnezone,Beheeyem,Metagross
+Viola|Santalune Gym Leader|Vivillon,Surskit
+Grant|Cyllage Gym Leader|Tyrunt,Amaura
+Korrina|Shalour Gym Leader|Lucario,Hawlucha,Mienfoo,Machoke
+Ramos|Coumarine Gym Leader|Gogoat,Jumpluff,Weepinbell
+Valerie|Laverre Gym Leader|Sylveon,Mawile,Mr. Mime
+Olympia|Anistar Gym Leader|Meowstic,Sigilyph,Slowking
+Wulfric|Snowbelle Gym Leader|Avalugg,Cryogonal,Abomasnow
+Wikstrom|Kalos Elite Four|Aegislash,Klefki,Probopass,Scizor
+Malva|Kalos Elite Four|Talonflame,Pyroar,Torkoal,Chandelure
+Drasna|Kalos Elite Four|Noivern,Dragalge,Druddigon,Altaria
+Siebold|Kalos Elite Four|Barbaracle,Clawitzer,Starmie,Gyarados
+Diantha|Kalos Champion|Gardevoir,Hawlucha,Tyrantrum,Aurorus,Gourgeist,Goodra
+Lysandre|Team Flare Boss|Gyarados,Pyroar,Mienshao,Honchkrow
+AZ|Ancient king of Kalos|Floette,Golurk,Torkoal,Sigilyph
+Ilima|Alola Trial Captain|Gumshoos,Smeargle
+Hala|Melemele Kahuna|Hariyama,Crabominable,Makuhita,Crabrawler
+Olivia|Akala Kahuna|Lycanroc,Nosepass,Boldore
+Nanu|Ula'ula Kahuna|Persian,Krookodile,Sableye
+Hapu|Poni Kahuna|Mudsdale,Flygon,Golurk,Gastrodon
+Acerola|Alola Elite Four|Palossand,Mimikyu,Dhelmise,Froslass,Drifblim
+Kahili|Alola Elite Four|Toucannon,Braviary,Mandibuzz,Oricorio,Skarmory
+Molayne|Alola Elite Four|Dugtrio,Klefki,Bisharp,Metagross
+Kukui|Alola Professor|Lycanroc,Ninetales,Braviary,Magnezone,Snorlax,Incineroar
+Gladion|Alola rival|Silvally,Type: Null,Lucario,Crobat,Lycanroc,Umbreon
+Guzma|Team Skull Boss|Golisopod,Ariados,Masquerain
+Lusamine|Aether President|Bewear,Lilligant,Milotic,Mismagius,Clefable,Nihilego
+Plumeria|Team Skull|Salazzle,Golbat
+Mina|Alola Trial Captain|Ribombee,Granbull
+Milo|Turffield Gym Leader|Eldegoss,Gossifleur
+Nessa|Hulbury Gym Leader|Drednaw,Arrokuda,Goldeen
+Kabu|Motostoke Gym Leader|Centiskorch,Arcanine,Ninetales
+Bea|Stow-on-Side Gym Leader|Machamp,Sirfetch'd,Pangoro,Hitmontop
+Allister|Stow-on-Side Gym Leader|Gengar,Mimikyu,Cursola,Yamask
+Opal|Ballonlea Gym Leader|Alcremie,Togekiss,Mawile,Weezing
+Bede|Galar rival|Hatterene,Rapidash
+Gordie|Circhester Gym Leader|Coalossal,Barbaracle,Stonjourner,Shuckle
+Melony|Circhester Gym Leader|Lapras,Eiscue,Frosmoth,Darmanitan
+Piers|Spikemuth Gym Leader|Obstagoon,Skuntank,Malamar,Scrafty
+Marnie|Galar rival|Morpeko,Grimmsnarl,Liepard,Toxicroak
+Raihan|Hammerlocke Gym Leader|Duraludon,Flygon,Sandaconda,Gigalith
+Leon|Galar Champion|Charizard,Aegislash,Dragapult,Haxorus,Mr. Rime,Rhyperior
+Hop|Galar rival|Dubwool,Corviknight,Snorlax,Zamazenta,Zacian
+Rose|Galar League Chairman|Copperajah,Ferrothorn,Perrserker,Klinklang,Escavalier
+Klara|Isle of Armor rival|Slowbro,Scolipede
+Avery|Isle of Armor rival|Slowking
+Mustard|Former Galar Champion|Urshifu,Kubfu,Mienshao,Luxray,Lycanroc
+Peony|Former Steel Gym Leader|Aggron,Copperajah
+Katy|Cortondo Gym Leader|Teddiursa,Nymble,Tarountula
+Brassius|Artazon Gym Leader|Sudowoodo,Petilil,Smoliv
+Iono|Levincia Gym Leader|Bellibolt,Mismagius,Wattrel,Luxio
+Kofu|Cascarrafa Gym Leader|Crabominable,Veluza,Wugtrio
+Larry|Medali Gym Leader|Staraptor,Dudunsparce,Komala,Flamigo
+Ryme|Montenevera Gym Leader|Toxtricity,Banette,Mimikyu,Houndstone
+Tulip|Alfornada Gym Leader|Florges,Espathra,Farigiraf,Gardevoir
+Grusha|Glaseado Gym Leader|Altaria,Cetitan,Beartic,Frosmoth
+Rika|Paldea Elite Four|Clodsire,Whiscash,Camerupt,Donphan,Dugtrio
+Poppy|Paldea Elite Four|Tinkaton,Copperajah,Corviknight,Magnezone,Bronzong
+Hassel|Paldea Elite Four|Baxcalibur,Noivern,Haxorus,Dragalge,Flapple
+Geeta|Paldea Top Champion|Glimmora,Kingambit,Gogoat,Veluza,Avalugg,Espathra
+Nemona|Paldea rival|Lycanroc,Pawmot,Goodra,Dudunsparce,Orthworm
+Arven|Paldea friend|Mabosstiff,Greedent,Cloyster,Scovillain,Toedscruel,Garganacl
+Penny|Team Star's Big Boss|Sylveon,Umbreon,Vaporeon,Jolteon,Flareon,Leafeon,Eevee
+Giacomo|Team Star|Pawniard,Revavroom,Kingambit
+Mela|Team Star|Torkoal,Armarouge
+Atticus|Team Star|Skuntank,Muk,Revavroom
+Ortega|Team Star|Dachsbun,Azumarill,Wigglytuff
+Eri|Team Star|Annihilape,Passimian,Lucario,Toxicroak
+Kieran|Blueberry Champion|Hydrapple,Dragonite,Politoed,Grimmsnarl,Incineroar,Porygon-Z
+Carmine|Kitakami trainer|Sinistcha,Mightyena,Ninetales
+Drayton|Blueberry Elite Four|Archaludon,Dragonite,Haxorus,Flygon,Sceptile
+Lacey|Blueberry Elite Four|Excadrill,Granbull,Slowbro,Whimsicott,Primarina
+Crispin|Blueberry Elite Four|Magmortar,Talonflame,Exeggutor,Blaziken,Camerupt
+Amarys|Blueberry Elite Four|Metagross,Skarmory,Scizor,Reuniclus,Empoleon
+Sada|Paldea Professor|Koraidon,Roaring Moon,Slither Wing,Scream Tail,Brute Bonnet,Flutter Mane,Sandy Shocks
+Turo|Paldea Professor|Miraidon,Iron Valiant,Iron Moth,Iron Bundle,Iron Hands,Iron Jugulis,Iron Thorns

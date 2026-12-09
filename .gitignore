@@ -1,0 +1,29 @@
+# Build output and Visual Studio's own files
+out/
+build/
+.vs/
+*.user
+CMakeUserPresets.json
+
+# Windows and Python leftovers
+desktop.ini
+Thumbs.db
+__pycache__/
+*.pyc
+
+# The SD card files are over 1 GB. build_dex.py and build_dsi.py make them again.
+esp32-pokedex/sd_card/
+dsi-pokeaday/sd_card/
+*.zip
+
+# Old copies
+backup-*/
+
+# Never upload passwords or keys. Put Wi-Fi details in a file called secrets.h.
+secrets.h
+arduino_secrets.h
+.env
+.env.*
+*.pem
+*.key
+*.pfx
