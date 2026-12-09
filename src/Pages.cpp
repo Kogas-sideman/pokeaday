@@ -210,14 +210,14 @@ void PokedexWidget::drawHeader(QPainter& p) {
     drawText(p, QRectF(38, 2, 100, HEADER - 2), "POKÉDEX", pokeFont(Text::Medium, 2), mix(Color::plate, Qt::black, 0.65));
     drawText(p, QRectF(37, 0, 100, HEADER - 2), "POKÉDEX", pokeFont(Text::Medium, 2), Color::text);
 
-    // Buttons
-    const struct { Icon icon; std::function<void()> action; } buttons[] = {
-        {m_wide ? Icon::Tall : Icon::Wide, [this] { setWide(!m_wide); }},
-        {Icon::Grid, [this] { openTracker(); }},
-        {Icon::Gear, [this] { openSettings(); }},
-        {Icon::Close, [] { QCoreApplication::quit(); }},
-    };
-    double x = W - 121;
+    // Buttons. A TV has no wide/tall or close: it's always wide, and closing would leave a black screen.
+    struct Button { Icon icon; std::function<void()> action; };
+    QVector<Button> buttons;
+    if (!m_tv) buttons.append({m_wide ? Icon::Tall : Icon::Wide, [this] { setWide(!m_wide); }});
+    buttons.append({Icon::Grid, [this] { openTracker(); }});
+    buttons.append({Icon::Gear, [this] { openSettings(); }});
+    if (!m_tv) buttons.append({Icon::Close, [] { QCoreApplication::quit(); }});
+    double x = buttonsLeft();
     for (const auto& b : buttons) {
         const QRectF area(x, 5, 26, 26);
         const bool over = clickable(area, b.action);
@@ -225,6 +225,10 @@ void PokedexWidget::drawHeader(QPainter& p) {
         drawIcon(p, b.icon, area.adjusted(6, 6, -6, -6), over ? Color::text : Color::dim);
         x += 29;
     }
+}
+
+double PokedexWidget::buttonsLeft() const {
+    return W - 5 - 29 * (m_tv ? 2 : 4);
 }
 
 void PokedexWidget::drawCountdown(QPainter& p) {
@@ -235,7 +239,7 @@ void PokedexWidget::drawCountdown(QPainter& p) {
     const QFont f = pokeFont(Text::Small, 1);
     if (m_wide) {
         // In the header, just left of the buttons
-        const QRectF area(180, 0, W - 121 - 16 - 180, HEADER);
+        const QRectF area(180, 0, buttonsLeft() - 16 - 180, HEADER);
         drawText(p, area, time, f, Color::accent, RIGHT);
         drawText(p, area.adjusted(0, 0, -textWidth(time, f) - 12, 0), label, f, labelColor, RIGHT);
         return;

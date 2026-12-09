@@ -26,7 +26,8 @@ class PokedexWidget : public QWidget {
     Q_OBJECT
 
 public:
-    explicit PokedexWidget(QWidget* parent = nullptr);
+    // tv: fills a TV screen inside "parent", always wide, with no close or move
+    explicit PokedexWidget(bool tv = false, QWidget* parent = nullptr);
 
     enum Page { PageArt, PageDex, PageStats, PageEvo, PageForms, PageMore, PageCount };
     enum ArtStyle { StyleArt, StylePixel, Style3D, StyleCount };
@@ -45,6 +46,7 @@ protected:
 private:
     // ===================== WHAT'S ON SCREEN =====================
     QVector<Pokemon> m_dex;             // every Pokemon
+    const bool m_tv;                    // running full screen on a TV
     int m_current = 0;                  // position in m_dex (not the dex number)
     int m_form = 0;                     // which of its forms, 0 is the normal one
     int m_page = PageArt;
@@ -120,6 +122,7 @@ private:
     void useColumn(Column column);      // sets the numbers in Layout for that part of the window
     QRect artArea() const;              // where the big picture is, in the window
     void drawPage(QPainter& p);
+    double buttonsLeft() const;         // where the header buttons start
     QString picturePath(const QString& style) const;        // of the current form, shiny or not
     QPixmap picture(const QString& path, int size);
     QRectF drawPicture(QPainter& p, const QPixmap& picture, const QPointF& center);

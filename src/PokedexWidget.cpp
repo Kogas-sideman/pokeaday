@@ -14,9 +14,10 @@ using namespace Layout;
 
 // ===================== STARTING UP =====================
 
-PokedexWidget::PokedexWidget(QWidget* parent)
-    : QWidget(parent, Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool)
+PokedexWidget::PokedexWidget(bool tv, QWidget* parent)
+    : QWidget(parent, tv ? Qt::Widget : Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool)
     , m_dex(loadDex())
+    , m_tv(tv)
 {
     if (m_dex.isEmpty()) qFatal("The Pokemon data is missing from the app. Build it again.");
 
@@ -51,7 +52,7 @@ PokedexWidget::PokedexWidget(QWidget* parent)
 
     m_games = GameFilter::loadSavedGames();
     m_style = qBound(0, QSettings().value("style", 0).toInt(), int(StyleCount) - 1);
-    setWide(QSettings().value("wide", false).toBool());
+    setWide(m_tv || QSettings().value("wide", false).toBool());          // a TV is always wide
     goToToday();
 
     connect(&m_clock, &QTimer::timeout, this, &PokedexWidget::tick);
@@ -192,7 +193,7 @@ void PokedexWidget::movePick(int direction) {
 void PokedexWidget::setWide(bool wide) {
     const QRect before = geometry();
     m_wide = wide;
-    QSettings().setValue("wide", wide);
+    if (!m_tv) QSettings().setValue("wide", wide);          // the TV doesn't change what the desktop app remembers
     closeList();
     if (wide && m_page == PageArt) m_page = PageDex;
     useColumn(wide ? WideRight : Tall);
@@ -202,7 +203,7 @@ void PokedexWidget::setWide(bool wide) {
     m_tracker->setGeometry(rect());
 
     // Keep the bottom-right corner where it was, but stay on the screen
-    if (isVisible()) {
+    if (isVisible() && !m_tv) {
         QRect after(QPoint(), size());
         after.moveBottomRight(before.bottomRight());
         const QRect screen = this->screen()->availableGeometry();
@@ -293,7 +294,7 @@ void PokedexWidget::mousePressEvent(QMouseEvent* e) {
     m_mouse = e->position();
     const Hotspot* spot = hotspotAt(m_mouse);
     m_pressed = spot ? spot->area : QRectF();
-    if (!spot && m_mouse.y() < NAME_Y) {                    // drag the window by its top
+    if (!spot && m_mouse.y() < NAME_Y && !m_tv) {           // drag the window by its top
         m_dragging = true;
         m_dragFrom = e->globalPosition().toPoint() - frameGeometry().topLeft();
     }

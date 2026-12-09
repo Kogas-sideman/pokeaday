@@ -5,6 +5,7 @@ A Pokédex with a new Pokémon every day, for three devices:
 | Folder | What it is |
 |---|---|
 | `src`, `resources`, `tools` | The Windows app (this page) |
+| `pi` | Runs the same app full screen on a TV, from a Raspberry Pi (below) |
 | `esp32-pokedex` | The pocket version, on a Waveshare ESP32-S3 touchscreen. Has its own README |
 | `dsi-pokeaday` | The Nintendo DSi version. Has its own README |
 
@@ -52,11 +53,36 @@ Needs Visual Studio with "Desktop development with C++", and Qt 6 (MSVC 2022 64-
 
 If it can't find the Qt DLLs, run `windeployqt PokeADay.exe` in that folder once.
 
+## On a TV, with a Raspberry Pi
+
+The same app runs full screen on a TV from a Raspberry Pi 3 or newer, and starts by itself when the Pi turns on.
+It needs Wi-Fi for the pictures, and a keyboard (or keyboard and mouse) to get around.
+
+1. On the PC, open **Raspberry Pi Imager**. Pick your Pi, then **Raspberry Pi OS (other)** > **Raspberry Pi OS Lite
+   (64-bit)**, then the SD card. In the settings it offers, set a username and password, your **Wi-Fi**, and your
+   **time zone** (that decides when the new Pokémon shows up). Write the card.
+2. Take the card out and put it back in. A drive called **bootfs** shows up. Copy this whole folder onto it and
+   name it `pokeaday`.
+3. Put the card in the Pi, plug in the TV and a keyboard, then the power. The first start takes a few minutes.
+   Log in, then type:
+
+   ```
+   bash /boot/firmware/pokeaday/pi/setup.sh
+   ```
+
+   It installs Qt and builds the app, which takes about 15 minutes on a Pi 3. Then type `sudo reboot`.
+
+Every time the Pi starts, there's a 5-second countdown. Press any key during it to get a terminal instead of the
+Pokédex. To update the app, copy the new code onto **bootfs** again and run `setup.sh` again. If something goes
+wrong, the app's messages are in `~/pokedex-tv.log`.
+
+`pi/start-tv.sh` works out the TV's size and runs `PokeADay --tv`, which fills the screen.
+
 ## The code
 
 | File | What it does |
 |---|---|
-| `src/main.cpp` | Starts the app. Start reading here |
+| `src/main.cpp` | Starts the app, in a window or full screen with `--tv`. Start reading here |
 | `src/PokedexWidget.cpp` | What happens when you click, scroll or type |
 | `src/Pages.cpp` | What every page looks like |
 | `src/Draw.cpp` | Colors, text, boxes and icons |

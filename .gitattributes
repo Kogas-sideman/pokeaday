@@ -5,3 +5,4 @@
 *.stl binary
 *.step binary
 *.nds binary
+*.sh text eol=lf
