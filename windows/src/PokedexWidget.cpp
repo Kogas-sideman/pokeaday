@@ -207,8 +207,9 @@ void PokedexWidget::setWide(bool wide) {
         QRect after(QPoint(), size());
         after.moveBottomRight(before.bottomRight());
         const QRect screen = this->screen()->availableGeometry();
-        after.moveLeft(qBound(screen.left(), after.left(), screen.right() - after.width() + 1));
-        after.moveTop(qBound(screen.top(), after.top(), screen.bottom() - after.height() + 1));
+        // If the window is bigger than the screen, line it up with the top left instead
+        after.moveLeft(qMax(screen.left(), qMin(after.left(), screen.right() - after.width() + 1)));
+        after.moveTop(qMax(screen.top(), qMin(after.top(), screen.bottom() - after.height() + 1)));
         move(after.topLeft());
     }
     m_scroll = 0;
