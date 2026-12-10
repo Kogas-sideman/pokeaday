@@ -65,9 +65,9 @@ For the very newest changes, GitHub also builds it after every change. Open the 
 "Windows app" run, and download **PokeADay-Windows** near the bottom (you need to be signed in to GitHub). These are
 kept for 30 days; press **Run workflow** to make a new one.
 
-To make a release, set the version at the top of `CMakeLists.txt` and push a tag with the same number, like
-`v2.0.0`. GitHub builds and tests it, then makes a draft release with the Windows zip and the DSi file for you to
-check and publish.
+To make a release, set the version at the top of `CMakeLists.txt`. Then on GitHub open **Actions** > **Windows
+app** > **Run workflow**, tick **Make a release** and press the green button. GitHub builds and tests it, then makes
+a draft release with the Windows zip and the DSi file. Check it on the **Releases** page and press **Publish**.
 
 ## Building it yourself
 
