@@ -1,6 +1,9 @@
 // Runs the screen tests in tests/qml. Each one gets the same objects the app has (Dex, Settings...),
 // with settings saved in a throwaway folder so the tests never touch your real ones.
 #include <QCoreApplication>
+#include <QImage>
+#include <QQmlContext>
+#include <QUrl>
 #include <QQmlEngine>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -35,6 +38,14 @@ public slots:
         if (!done) registerAppObjects(this);
         done = true;
         engine->addImportPath("qrc:/");
+        // A tall picture for tests that import one as a trainer sprite
+        const QString picture = m_dir.filePath("tall picture.png");
+        if (!QFile::exists(picture)) {
+            QImage image(60, 120, QImage::Format_RGB32);
+            image.fill(Qt::magenta);
+            image.save(picture);
+        }
+        engine->rootContext()->setContextProperty("testPictureUrl", QUrl::fromLocalFile(picture));
     }
 };
 

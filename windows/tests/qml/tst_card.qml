@@ -82,6 +82,24 @@ TestCase {
         Trainer.outfit = 0
     }
 
+    // Your own picture fills the whole cut-out (cropped to fit), instead of the sprite
+    function test_pictureFillsTheBox() {
+        card.open()
+        compare(Trainer.importSprite(testPictureUrl), "")
+        const box = findChild(card, "spriteBox")
+        const picture = findChild(card, "cardPicture")
+        tryCompare(picture, "status", Image.Ready)
+        verify(picture.visible)
+        verify(!findChild(card, "cardSprite").visible)
+        compare(picture.width, box.width - 8)
+        compare(picture.height, box.height - 8)
+        compare(picture.fillMode, Image.PreserveAspectCrop)
+        verify(findChild(card, "spriteButton").visible)
+        Trainer.clearSprite()
+        verify(!picture.visible)
+        verify(findChild(card, "cardSprite").visible)
+    }
+
     function test_trophyCaseEmpty() {
         card.open()
         findChild(card, "trophyTab").activated()

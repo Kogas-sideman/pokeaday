@@ -27,6 +27,7 @@ FocusScope {
     }
     function focusFirst() { (view === 0 ? cardTab : trophyTab).forceActiveFocus() }
 
+    readonly property bool hasPicture: Trainer.customSprite.toString() !== ""
     readonly property var outfitPair: sprite.outfits[Trainer.outfit] || sprite.outfits[0]
     readonly property color outfitColor: outfitPair[0]
 
@@ -100,6 +101,7 @@ FocusScope {
         // ----- your sprite -----
         Rectangle {
             id: spriteBox
+            objectName: "spriteBox"
             x: 32; y: 80; width: 320; height: 320
             radius: 12
             color: Theme.bg
@@ -109,6 +111,22 @@ FocusScope {
                 objectName: "cardSprite"
                 anchors.centerIn: parent
                 pixel: sprite.current.rows.length > 32 ? 7 : 9
+                custom: ""                      // your own picture goes in the box below instead
+                visible: !card.hasPicture
+            }
+            // Your own picture fills the whole box, cropped from the middle to fit. The 4 pixels round the
+            // edge keep its square corners inside the box's rounded ones.
+            Image {
+                objectName: "cardPicture"
+                anchors.fill: parent
+                anchors.margins: 4
+                visible: card.hasPicture
+                source: Trainer.customSprite
+                fillMode: Image.PreserveAspectCrop
+                clip: true
+                // Small pictures are probably pixel art: grown with sharp pixels. Bigger ones are smoothed.
+                smooth: Math.min(implicitWidth, implicitHeight) >= width / 2
+                mipmap: smooth
             }
         }
         Row {
@@ -120,7 +138,7 @@ FocusScope {
             Text {
                 width: 224; height: 40
                 horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                text: sprite.usingPicture ? "YOUR PICTURE" : (sprite.current.era + " · " + sprite.current.kind).toUpperCase()
+                text: card.hasPicture ? "YOUR PICTURE" : (sprite.current.era + " · " + sprite.current.kind).toUpperCase()
                 color: Theme.soft
                 font { family: Theme.fontFamily; pixelSize: Theme.small; weight: Font.Bold; letterSpacing: 1.5 }
             }
@@ -159,7 +177,7 @@ FocusScope {
             OptionChip { objectName: "importButton"; text: "IMPORT PICTURE"; onActivated: picker.open() }
             OptionChip {
                 objectName: "spriteButton"; text: "USE A SPRITE"
-                visible: sprite.usingPicture
+                visible: card.hasPicture
                 onActivated: Trainer.clearSprite()
             }
         }
@@ -383,8 +401,8 @@ FocusScope {
 
     FileDialog {
         id: picker
-        title: "Pick a PNG picture (up to 512 × 512)"
-        nameFilters: ["PNG pictures (*.png)"]
+        title: "Pick a picture for your trainer card"
+        nameFilters: ["Pictures (*.png *.jpg *.jpeg)"]
         onAccepted: card.importError = Trainer.importSprite(selectedFile)
     }
 }

@@ -26,7 +26,7 @@ until you've had every one.
 - **Poké Balls:** you earn one for 10, 25, 50, 75, 100, 250, 500, 800, 1,000 and all 1,025 Pokémon, and a Beast
   Ball for all 485 extra forms. Only your daily Pokémon count, not ones you look up.
 - **Trainer card:** your name, trainer ID, start date, counts and Poké Balls. Pick one of 10 sprites (a boy and a
-  girl in the style of each of Gen 1 to 5) and an outfit color, or import your own picture (a PNG up to 512 × 512).
+  girl in the style of each of Gen 1 to 5) and an outfit color, or import your own picture (a PNG or JPG up to 20 MB), which fills the picture box.
 
 There's no way to reroll your Pokémon or your shiny days.
 
@@ -137,8 +137,9 @@ Good first changes: the colors in `qml/Theme.qml`, or a new key in `Keys.onPress
 - It only talks to PokeAPI's pictures and cries on `raw.githubusercontent.com`, over HTTPS, and doesn't follow links
   elsewhere.
 - Downloads must be real PNG or GIF pictures or Ogg cries, of a sensible size. Nothing that's downloaded is ever run.
-- A picture you import for your trainer card must be a real PNG, up to 512 × 512 and 2 MB. It's saved again as a
-  fresh copy in the app's own folder.
+- A picture you import for your trainer card must be a real PNG or JPG, up to 20 MB, and is never opened if it
+  says it's over 10,000 pixels a side. It's saved again as a fresh copy in the app's own folder, shrunk to 512
+  pixels on its longest side.
 - It has no accounts or passwords and sends nothing about you. Like any website, GitHub can see your IP address.
 - Never put passwords or Wi-Fi details in the code. `.gitignore` keeps `secrets.h` and `.env` off GitHub.
 
