@@ -9,7 +9,7 @@ It runs on three things:
 
 | | |
 |---|---|
-| [**Windows**](windows) | A widescreen Pokédex for your desktop. Also runs full screen on a TV from a Raspberry Pi |
+| [**Windows**](windows) | A widescreen Pokédex for your desktop, where everyone gets their own Pokémon each day, with shiny days, Poké Ball achievements and a trainer card. Also runs full screen on a TV from a Raspberry Pi |
 | [**ESP32 Pokédex**](esp32-pokedex) | A handheld one on a Waveshare ESP32-S3 touchscreen, with a 3D-printed case |
 | [**DSi**](dsi-pokeaday) | For a modded Nintendo DSi, through TWiLight Menu++ |
 

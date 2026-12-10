@@ -1,6 +1,6 @@
 # Poke-A-Day for Windows
 
-A Pokédex with a new Pokémon every day, in a widescreen window. It also runs full screen on a TV from a
+A Pokédex with your own new Pokémon every day, in a widescreen window. It also runs full screen on a TV from a
 Raspberry Pi.
 
 ## Using it
@@ -14,6 +14,25 @@ The big picture is on the left, and the pages are on the right:
 | EVO | Evolutions. Choose one to go there |
 | FORMS | Megas, regional forms, Gigantamax and more. Choose one to see it |
 | MORE | Size next to a person, notable trainers, first anime appearances |
+
+## Your Pokédex
+
+Everyone gets their own Pokémon each day, and a different one from their friends. All 1,510 forms of all 1,025
+Pokémon are shuffled into your own deck the first time you start the app, and you get one a day, with no repeats
+until you've had every one.
+
+- **Shiny days:** about 1 day in 20, your Pokémon is shiny. The first time you open the app that day, you get a
+  rare-encounter reveal, and the shiny goes in your **Trophy Case**.
+- **Poké Balls:** you earn one for 10, 25, 50, 75, 100, 250, 500, 800, 1,000 and all 1,025 Pokémon, and a Beast
+  Ball for all 485 extra forms. Only your daily Pokémon count, not ones you look up.
+- **Trainer card:** your name, trainer ID, start date, counts and Poké Balls. Pick one of 10 sprites (a boy and a
+  girl in the style of each of Gen 1 to 5) and an outfit color, or import your own picture (a PNG up to 512 × 512).
+
+There's no way to reroll your Pokémon or your shiny days.
+
+![The trainer card](../docs/images/card.png)
+
+## Finding things
 
 **To find a Pokémon, just start typing** its name, number or type, then press Enter. You can also choose the name
 at the top for the full list. The speaker button next to the name plays its cry.
@@ -29,11 +48,12 @@ Everything works with the mouse, or with only the keyboard (or a TV remote):
 | Page Up, Page Down | Previous or next page |
 | Home | Today's Pokémon |
 
-The buttons at the top right are the dex tracker, settings, and close.
+The buttons at the top right are the trainer card, the dex tracker, settings, and close.
 
 **Settings** has everything in one place: which region's Pokédex entries to show, the art style (official art,
 pixel sprites or 3D), whether pixel sprites move, cries (on or off, how loud, new or the old Game Boy ones), and
-the window: windowed, borderless (drag it by the red lid) or fullscreen, and always on top.
+the window: windowed, borderless (drag it by the red lid) or fullscreen, and always on top. Your trainer card
+opens from there too.
 
 ## Getting the app
 
@@ -92,6 +112,10 @@ Pokémon, downloads pictures and cries, and keeps the settings.
 | `qml/Theme.qml` | Colors, text sizes and the font |
 | `qml/ArtPanel.qml`, `qml/DexPage.qml`... | One file per part of the screen |
 | `src/DexState.cpp` | Which Pokémon is on screen, and today's |
+| `src/Deck.cpp` | Your own shuffled deck of daily Pokémon, and your shiny days |
+| `src/TrainerProfile.cpp` | Your trainer ID, start date, name and sprite |
+| `src/Tracker.cpp` | The Pokémon, forms and shinies you've had, and the Poké Balls they earn |
+| `qml/TrainerCard.qml`, `qml/TrainerSprites.js` | The trainer card, the Trophy Case and the 10 sprites |
 | `src/DexData.cpp` | Reads the Pokémon from `resources/dex.json` |
 | `src/FileStore.cpp` | Downloads pictures and cries once and keeps them |
 | `src/AppSettings.cpp` | The settings |
@@ -105,12 +129,15 @@ Good first changes: the colors in `qml/Theme.qml`, or a new key in `Keys.onPress
 - It only talks to PokeAPI's pictures and cries on `raw.githubusercontent.com`, over HTTPS, and doesn't follow links
   elsewhere.
 - Downloads must be real PNG or GIF pictures or Ogg cries, of a sensible size. Nothing that's downloaded is ever run.
+- A picture you import for your trainer card must be a real PNG, up to 512 × 512 and 2 MB. It's saved again as a
+  fresh copy in the app's own folder.
 - It has no accounts or passwords and sends nothing about you. Like any website, GitHub can see your IP address.
 - Never put passwords or Wi-Fi details in the code. `.gitignore` keeps `secrets.h` and `.env` off GitHub.
 
 ## Credits
 
-Data and art come from [PokéAPI](https://pokeapi.co). Anime debuts, and the checks on the trainers, come from
+Data and art, including the Poké Ball icons, come from [PokéAPI](https://pokeapi.co). The trainer sprites were drawn
+for this app. Anime debuts, and the checks on the trainers, come from
 [Bulbapedia](https://bulbapedia.bulbagarden.net) (CC BY-NC-SA). The font is JetBrains Mono (SIL Open Font
 License, in `resources/fonts`). Pokémon belongs to Nintendo / Game Freak / The Pokémon Company. This is a fan
 project for personal use, so keep the repository private.
