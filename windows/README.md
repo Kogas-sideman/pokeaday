@@ -13,7 +13,8 @@ The big picture is on the left, and the pages are on the right:
 | STATS | Base stats, height, weight, abilities |
 | EVO | Evolutions. Choose one to go there |
 | FORMS | Megas, regional forms, Gigantamax and more. Choose one to see it |
-| MORE | Size next to a person, notable trainers, first anime appearances |
+| ANATOMY | Size next to a person, average height and weight, body shape and color, gender, egg groups, hatching, growth and catch rate |
+| MORE | Notable trainers (from the games or the anime), first anime appearances |
 
 ## Your Pokédex
 
@@ -32,6 +33,18 @@ There's no way to reroll your Pokémon or your shiny days.
 
 ![The trainer card](../docs/images/card.png)
 
+## Habitats
+
+At the bottom of the DEX page, **LIVES IN** shows where the Pokémon lives: one or two of 16 biomes,
+like Forest, Cave, Sea or Snow & ice. Choose one to see everyone who lives there, with a ✓ on the ones
+you've had, and choose any of them to go to it. You can wander from one to the next, or jump to another
+biome along the top. The leaf button at the top right opens them too.
+
+Legendaries you only ever meet once, Ultra Beasts and Paradox Pokémon live in **???**: nobody knows
+where.
+
+![A habitat](../docs/images/habitats.png)
+
 ## Finding things
 
 **To find a Pokémon, just start typing** its name, number or type, then press Enter. You can also choose the name
@@ -48,7 +61,7 @@ Everything works with the mouse, or with only the keyboard (or a TV remote):
 | Page Up, Page Down | Previous or next page |
 | Home | Today's Pokémon |
 
-The buttons at the top right are the trainer card, the dex tracker, settings, and close.
+The buttons at the top right are the habitats, the trainer card, the dex tracker, settings, and close.
 
 **Settings** has everything in one place: which region's Pokédex entries to show, the art style (official art,
 pixel sprites or 3D), whether pixel sprites move, cries (on or off, how loud, new or the old Game Boy ones), and
@@ -124,10 +137,18 @@ Pokémon, downloads pictures and cries, and keeps the settings.
 | `src/TrainerProfile.cpp` | Your trainer ID, start date, name and sprite |
 | `src/Tracker.cpp` | The Pokémon, forms and shinies you've had, and the Poké Balls they earn |
 | `qml/TrainerCard.qml`, `qml/TrainerSprites.qml` | The trainer card, the Trophy Case and the 10 sprites |
+| `qml/AnatomyPage.qml` | The ANATOMY page |
+| `qml/BiomePage.qml`, `qml/BiomeScene.qml` | The habitat pages, and the 16 painted scenes |
 | `src/DexData.cpp` | Reads the Pokémon from `resources/dex.json` |
 | `src/FileStore.cpp` | Downloads pictures and cries once and keeps them |
 | `src/AppSettings.cpp` | The settings |
 | `resources/dex.json` | All the text. Made by `tools/build_windows.py`, so don't edit it by hand |
+| `resources/habitats.json` | Where each Pokémon lives. Made by `tools/build_habitats.py` |
+
+Habitats come from where you can catch each Pokémon in the games: every place has a biome in
+`tools/biome_places.txt`. Pokémon you can't catch in the wild take their evolution family's, and the rest
+(most of Gen 9) are sorted by hand in `tools/biome_by_hand.txt`. To move a Pokémon, add or change its line
+there (like `25|forest,urban`) and run `python tools/build_habitats.py`.
 
 Good first changes: the colors in `qml/Theme.qml`, or a new key in `Keys.onPressed` in `qml/Stage.qml`.
 

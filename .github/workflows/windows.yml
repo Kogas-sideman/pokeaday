@@ -16,7 +16,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ["windows/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "esp32-pokedex/build_dex.py", ".github/workflows/windows.yml"]
     tags: ["v*"]                # a new version: also make a draft release
 
 permissions:
@@ -87,10 +87,26 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  tools:
+    # The Python tools that make the app's data (Pokémon, habitats) have their own quick tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1           # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the tools' tests
+        run: |
+          python3 -m venv /tmp/tools
+          /tmp/tools/bin/pip install --quiet requests numpy pillow
+          /tmp/tools/bin/python -m unittest discover windows/tools
+
   release:
     # Only for the release button or a version tag, and only once the build and all its tests have passed
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
-    needs: build
+    needs: [build, tools]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
