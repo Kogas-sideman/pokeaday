@@ -1,5 +1,7 @@
 #include "AppSetup.h"
 
+#include <QCoreApplication>
+
 #include <QFontDatabase>
 #include <QtQml>
 
@@ -40,6 +42,7 @@ static T* share(const char* name, T* object) {
 }
 
 void registerAppObjects(QObject* owner, bool tv) {
+    QCoreApplication::setApplicationVersion(POKEDEX_VERSION);
     share("Pictures", new Pictures(owner));
     auto* appStore = new QSettings(owner);
     auto* settings = new AppSettings(*appStore, owner);

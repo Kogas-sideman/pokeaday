@@ -1,5 +1,9 @@
 # Builds the Windows app on GitHub's computers, so you don't need Visual Studio.
 # To get it: the Actions tab on GitHub > the newest run > PokeADay-Windows, near the bottom.
+#
+# Making a release: set the version at the top of windows/CMakeLists.txt, then push a tag with the
+# same number, like v2.0.0. This builds and tests the app, then makes a draft release with the
+# Windows zip and the DSi file. Check it on the Releases page and press Publish.
 name: Windows app
 
 on:
@@ -7,13 +11,14 @@ on:
   push:
     branches: [main]
     paths: ["windows/**", ".github/workflows/windows.yml"]
+    tags: ["v*"]                # a new version: also make a draft release
 
 permissions:
   contents: read                # this can read the code, but never change it
 
 concurrency:
-  group: windows
-  cancel-in-progress: true      # a newer push replaces an older build
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true      # a newer push replaces an older build (a release never cancels one)
 
 jobs:
   build:
@@ -74,3 +79,60 @@ jobs:
           path: PokeADay
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    # Only for a version tag, and only once the build and all its tests have passed
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write           # only this part can make a release
+    steps:
+      - name: Get the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1           # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag matches the app's version
+        run: |
+          version=$(sed -n 's/^project(PokeADay VERSION \([0-9.]*\).*/\1/p' windows/CMakeLists.txt)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag is $GITHUB_REF_NAME but windows/CMakeLists.txt says $version. Make them match."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Get the Windows build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: PokeADay-Windows
+          path: PokeADay
+
+      - name: Pack the files
+        run: |
+          mkdir release
+          zip -qr "release/PokeADay-$VERSION-Windows.zip" PokeADay
+          cp dsi-pokeaday/pokeaday.nds "release/PokeADay-$VERSION-DSi.nds"
+          cd release
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Make a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<NOTES
+          ## Download
+
+          - **Windows:** \`PokeADay-$VERSION-Windows.zip\`. Unzip it anywhere and run \`PokeADay.exe\`.
+            Windows may say "Windows protected your PC", because the app isn't signed with a paid certificate.
+            Click **More info**, then **Run anyway**.
+          - **Nintendo DSi:** \`PokeADay-$VERSION-DSi.nds\`, for a modded DSi with TWiLight Menu++.
+          - **Raspberry Pi (on a TV):** follow [the Pi steps](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/windows/README.md#on-a-tv-with-a-raspberry-pi).
+          - **ESP32 Pokédex:** build it from [the ESP32 folder](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME/esp32-pokedex).
+
+          To check a download, compare its SHA-256 with \`SHA256SUMS.txt\`.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --draft \
+            --title "Poké-A-Day $VERSION" --notes-file notes.md

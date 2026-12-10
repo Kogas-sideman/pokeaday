@@ -69,6 +69,13 @@ TestCase {
         Settings.windowMode = 0
     }
 
+    // The settings show which version this is, the same one the release has
+    function test_versionShown() {
+        const w = makeWindow()
+        verify(/^\d+\.\d+\.\d+$/.test(Qt.application.version), "version: " + Qt.application.version)
+        compare(findChild(w.stage, "versionText").text, "VERSION " + Qt.application.version)
+    }
+
     function test_countdown() {
         const w = makeWindow()
         const countdown = findChild(w.stage, "countdown")
