@@ -56,9 +56,3 @@ struct Pokemon {
 
 // Every Pokemon, in order. Number 1 is at position 0.
 QVector<Pokemon> loadDex();
-
-// The same Pokemon for everyone, all day. Same formula as the other Poke-A-Day versions.
-int pokemonOfTheDay(const QDate& day);
-
-// About 1 day in 20 is a shiny day
-bool isShinyDay(const QDate& day);

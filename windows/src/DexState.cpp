@@ -6,6 +6,7 @@
 #include "PokemonData.h"
 #include "Regions.h"
 #include "Tracker.h"
+#include "TrainerProfile.h"
 
 // ===================== TURNING THE DATA INTO WHAT QML READS =====================
 
@@ -32,35 +33,68 @@ static QVariantMap pokemonMap(const Pokemon& p) {
 
 // ===================== STARTING UP =====================
 
-DexState::DexState(AppSettings& settings, Tracker& tracker, QObject* parent)
-    : QObject(parent), m_settings(settings), m_tracker(tracker), m_dex(loadDex()) {
+DexState::DexState(AppSettings& settings, Tracker& tracker, TrainerProfile& trainer, QObject* parent)
+    : QObject(parent), m_settings(settings), m_tracker(tracker), m_trainer(trainer), m_dex(loadDex()) {
     if (m_dex.isEmpty()) qFatal("The Pokemon data is missing from the app. Build it again.");
+    // Every form of every Pokemon is a card in your deck
+    QVector<int> keys;
+    for (const Pokemon& p : m_dex)
+        for (int i = 0; i < p.forms.size(); ++i) {
+            keys << p.forms[i].key;
+            m_cards.insert(p.forms[i].key, {p.id, i});
+        }
+    m_tracker.setExtraFormCount(int(keys.size() - m_dex.size()));
+    m_deck = new Deck(m_trainer.store(), keys, m_trainer.id());
     connect(&m_settings, &AppSettings::regionChanged, this, [this] {
         refreshEntries();
         emit changed();
     });
     m_midnight.setSingleShot(true);
     connect(&m_midnight, &QTimer::timeout, this, [this] {
-        if (QDate::currentDate() != m_today) today();           // a new day: a new Pokemon!
+        if (currentDate() != m_today) today();                  // a new day: a new Pokemon!
         else startDay();                                        // woke up a little early, wait again
     });
     m_dayCheck.setInterval(30000);
     connect(&m_dayCheck, &QTimer::timeout, this, &DexState::checkDay);
     m_dayCheck.start();
     startDay();
-    m_tracker.markSeen(m_todayId);                  // opening the app counts as seeing today's Pokemon
+    markToday();                                    // opening the app counts as seeing today's Pokemon
     m_id = m_todayId;
+    m_form = m_todayForm;
     refresh();
 }
 
+DexState::~DexState() {
+    delete m_deck;
+}
+
+QDate DexState::currentDate() const {
+    return m_clock.isValid() ? m_clock : QDate::currentDate();
+}
+
 void DexState::checkDay() {
-    if (QDate::currentDate() != m_today) today();
+    if (currentDate() != m_today) today();
+}
+
+void DexState::setClockForTests(const QDate& day) {
+    m_clock = day;
+    checkDay();
 }
 
 void DexState::startDay() {
-    m_today = QDate::currentDate();
-    m_todayId = pokemonOfTheDay(m_today);
-    m_shinyDay = isShinyDay(m_today);
+    m_today = currentDate();
+    // Day 0 is the day you started. A clock set back before then just gives day 0 again.
+    const qint64 day = qBound(qint64(0), m_trainer.startDate().daysTo(m_today), qint64(std::numeric_limits<int>::max()));
+    m_todayKey = m_deck->keyForDay(int(day));
+    const QPair<int, int> card = m_cards.value(m_todayKey, {1, 0});
+    m_todayId = card.first;
+    m_todayForm = card.second;
+    m_shinyDay = personalShinyDay(m_trainer.id(), m_today);
+    const bool pending = m_shinyDay && m_trainer.store().value("trainer/revealedOn").toString() != m_today.toString(Qt::ISODate);
+    if (pending != m_revealPending) {
+        m_revealPending = pending;
+        emit revealChanged();
+    }
     m_nextDay = m_today.addDays(1).startOfDay();
     m_midnight.start(int(qBound(qint64(1000), QDateTime::currentDateTime().msecsTo(m_nextDay) + 500, qint64(86400000))));
     emit dayChanged();
@@ -80,9 +114,30 @@ void DexState::previous() { goTo(m_id == 1 ? int(m_dex.size()) : m_id - 1); }
 void DexState::random() { goTo(QRandomGenerator::global()->bounded(1, int(m_dex.size()) + 1)); }
 
 void DexState::today() {
-    if (QDate::currentDate() != m_today) startDay();
+    if (currentDate() != m_today) startDay();
+    markToday();
+    m_id = m_todayId;
+    m_form = m_todayForm;
+    refresh();
+}
+
+void DexState::markToday() {
     m_tracker.markSeen(m_todayId);
-    goTo(m_todayId);
+    if (m_todayForm > 0) m_tracker.markFormSeen(m_todayKey);
+    if (m_shinyDay) m_tracker.addShiny(m_today, m_todayId, m_todayKey);
+}
+
+void DexState::revealSeen() {
+    m_trainer.store().setValue("trainer/revealedOn", m_today.toString(Qt::ISODate));
+    if (!m_revealPending) return;
+    m_revealPending = false;
+    emit revealChanged();
+}
+
+void DexState::pretendRevealForTests(bool pending) {
+    if (pending) m_trainer.store().remove("trainer/revealedOn");
+    m_revealPending = pending;
+    emit revealChanged();
 }
 
 void DexState::chooseForm(int index) {
@@ -111,6 +166,16 @@ QVariantMap DexState::brief(int id) const {
     const Form& f = p.forms[0];
     return {{"id", p.id}, {"name", p.name}, {"types", f.types}, {"art", f.pictures.value("art")},
             {"art_s", f.pictures.value("art_s")}, {"pixel", f.pictures.value("pixel")}};
+}
+
+QVariantMap DexState::formBrief(int key) const {
+    if (!m_cards.contains(key)) return {};
+    const QPair<int, int> card = m_cards.value(key);
+    const Pokemon& p = m_dex[card.first - 1];
+    const Form& f = p.forms[card.second];
+    return {{"id", p.id}, {"key", key}, {"name", p.name}, {"label", f.label},
+            {"art", f.pictures.value("art")}, {"art_s", f.pictures.value("art_s")},
+            {"pixel", f.pictures.value("pixel")}, {"pixel_s", f.pictures.value("pixel_s")}};
 }
 
 // ===================== GAMES =====================

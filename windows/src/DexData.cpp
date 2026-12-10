@@ -1,6 +1,5 @@
 #include "DexData.h"
 
-#include <QCryptographicHash>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -68,15 +67,3 @@ QVector<Pokemon> loadDex() {
     return dex;
 }
 
-// ===================== TODAY =====================
-
-int pokemonOfTheDay(const QDate& day) {
-    int seed = day.year() * 10000 + day.month() * 100 + day.day();
-    return (seed % 1025) + 1;
-}
-
-bool isShinyDay(const QDate& day) {
-    QString text = day.toString("yyyyMMdd") + "_shiny_salt";
-    QByteArray hash = QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Md5);
-    return static_cast<unsigned char>(hash[0]) < 13;        // 13 chances out of 256
-}

@@ -42,7 +42,7 @@ TestCase {
 
     function test_reachEverything() {
         const name = findChild(stage, "nameButton")
-        const always = ["tab0", "tab1", "tab2", "tab3", "tab4", "trackerButton", "settingsButton", "closeButton",
+        const always = ["tab0", "tab1", "tab2", "tab3", "tab4", "cardButton", "trackerButton", "settingsButton", "closeButton",
                         "randomButton", "todayButton", "shinySwitch", "previousButton", "nextButton", "cryButton"]
         const perPage = [["entryPrevious", "entryNext"], [], ["evoList"], ["formsGrid"], ["moreTab0", "moreTab1", "moreTab2"]]
         for (let page = 0; page < 5; page++) {
@@ -66,7 +66,7 @@ TestCase {
     function test_arrowsMoveTheHighlight() {
         compare(stage.currentFocusable().objectName, "nameButton")
         keyClick(Qt.Key_Up)
-        verify(["trackerButton", "settingsButton", "closeButton"].includes(stage.currentFocusable().objectName)
+        verify(["cardButton", "trackerButton", "settingsButton", "closeButton"].includes(stage.currentFocusable().objectName)
                || stage.currentFocusable().objectName.startsWith("tab"), stage.currentFocusable().objectName)
         keyClick(Qt.Key_Escape)                     // back to the tabs
         verify(stage.currentFocusable().objectName.startsWith("tab"))
@@ -91,9 +91,12 @@ TestCase {
         const tracker = findChild(stage, "trackerView")
         const search = findChild(stage, "searchList")
         const menu = findChild(stage, "settingsMenu")
-        tracker.open(); search.open(""); menu.open()
+        const card = findChild(stage, "trainerCard")
+        tracker.open(); search.open(""); card.open(); menu.open()
         keyClick(Qt.Key_Escape)
-        verify(!menu.shown && search.shown && tracker.shown)
+        verify(!menu.shown && card.shown && search.shown && tracker.shown)
+        keyClick(Qt.Key_Escape)
+        verify(!card.shown && search.shown && tracker.shown)
         keyClick(Qt.Key_Escape)
         verify(!search.shown && tracker.shown)
         keyClick(Qt.Key_Escape)

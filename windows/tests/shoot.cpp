@@ -7,6 +7,7 @@
 //     w:ms         waits
 //     s:name       saves out/name.png
 //     go:6         goes to that Pokemon
+//     reveal       shows the rare-day reveal
 //     p:Settings.artStyle=1   sets a property (numbers and true/false)
 // Settings go in a throwaway folder, so your own are never touched.
 #include <QDir>
@@ -60,6 +61,7 @@ int main(int argc, char* argv[]) {
         if (a.startsWith("k:")) QTest::keyClick(window, keyNamed(rest));
         else if (a.startsWith("t:")) for (const QChar c : rest) QTest::keyClick(window, c.toLatin1());
         else if (a.startsWith("w:")) QTest::qWait(rest.toInt());
+        else if (a == "reveal") QMetaObject::invokeMethod(appObject("Dex"), "pretendRevealForTests", Q_ARG(bool, true));
         else if (a.startsWith("go:")) QMetaObject::invokeMethod(appObject("Dex"), "goTo", Q_ARG(int, a.mid(3).toInt()));
         else if (a.startsWith("p:")) {
             const QString object = rest.section('.', 0, 0), property = rest.section('.', 1).section('=', 0, 0);

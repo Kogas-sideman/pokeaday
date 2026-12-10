@@ -27,6 +27,7 @@ sudo apt-get install -y build-essential cmake fonts-dejavu-core \
     qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-controls qml6-module-qtquick-layouts \
     qml6-module-qtquick-shapes qml6-module-qtquick-templates qml6-module-qtqml-models \
     qml6-module-qtqml-workerscript qml6-module-qtmultimedia \
+    qml6-module-qtquick-dialogs qml6-module-qt-labs-folderlistmodel \
     gstreamer1.0-plugins-base gstreamer1.0-plugins-good
 
 echo

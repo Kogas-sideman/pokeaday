@@ -8,6 +8,7 @@
 #include <QtQuickTest>
 
 #include "AppSetup.h"
+#include "Deck.h"
 
 Q_IMPORT_QML_PLUGIN(PokedexPlugin)
 
@@ -23,6 +24,10 @@ public slots:
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_dir.path());
         QCoreApplication::setOrganizationName("PokedexTest");
         QCoreApplication::setApplicationName("PokedexTest");
+        // A trainer whose today isn't a shiny day, so the reveal only shows when a test asks for it
+        quint32 id = 1;
+        while (personalShinyDay(id, QDate::currentDate())) ++id;
+        QSettings().setValue("trainer/id", id);
         loadAppFonts();
     }
     void qmlEngineAvailable(QQmlEngine* engine) {

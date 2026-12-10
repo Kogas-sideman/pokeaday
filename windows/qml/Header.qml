@@ -10,6 +10,7 @@ Rectangle {
     height: 56
     color: Theme.surface
 
+    signal cardRequested()
     signal trackerRequested()
     signal settingsRequested()
 
@@ -73,6 +74,7 @@ Rectangle {
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
+        IconButton { objectName: "cardButton"; icon: "card"; onActivated: header.cardRequested() }
         IconButton { objectName: "trackerButton"; icon: "grid"; onActivated: header.trackerRequested() }
         IconButton { objectName: "settingsButton"; icon: "gear"; onActivated: header.settingsRequested() }
         IconButton {

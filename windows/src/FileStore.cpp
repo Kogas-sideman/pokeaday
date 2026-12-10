@@ -19,10 +19,13 @@ static const int MAX_WAITING = 40;                      // so scrolling fast doe
 static const int RETRY_MS = 15000;
 
 FileStore::FileStore(Kind kind, QObject* parent) : QObject(parent), m_kind(kind) {
-    m_base = QUrl(kind == Pictures ? "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"
-                                   : "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/");
+    const char* base = kind == Pictures ? "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/"
+                     : kind == Items    ? "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/"
+                                        : "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/";
+    m_base = QUrl(base);
+    // Pictures go in "sprites", not "pictures": the old app kept untrimmed ones there
     m_folder = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)
-               + (kind == Pictures ? "/sprites" : "/cries");     // not "pictures": the old app kept untrimmed ones there
+               + (kind == Pictures ? "/sprites" : kind == Items ? "/items" : "/cries");
     QDir().mkpath(m_folder);
     m_network.setTransferTimeout(15000);
     m_network.setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);             // don't follow links elsewhere
@@ -31,11 +34,13 @@ FileStore::FileStore(Kind kind, QObject* parent) : QObject(parent), m_kind(kind)
 bool FileStore::safePath(Kind kind, const QString& path) {
     static const QRegularExpression picture("\\A[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.(png|gif)\\z");
     static const QRegularExpression cry("\\A(latest|legacy)/[0-9]+\\.ogg\\z");
-    return (kind == Pictures ? picture : cry).match(path).hasMatch();
+    static const QRegularExpression item("\\A[a-z0-9-]+\\.png\\z");
+    return (kind == Pictures ? picture : kind == Items ? item : cry).match(path).hasMatch();
 }
 
 bool FileStore::looksRight(Kind kind, const QByteArray& start) {
     if (kind == Cries) return start.startsWith("OggS");
+    if (kind == Items) return start.startsWith("\x89PNG");
     return start.startsWith("\x89PNG") || start.startsWith("GIF8");
 }
 
@@ -66,7 +71,7 @@ QByteArray FileStore::prepared(Kind kind, const QString& path, const QByteArray&
     if (!size.isValid() || size.width() > MAX_SIDE || size.height() > MAX_SIDE) return QByteArray();
     const QImage image = reader.read();
     if (image.isNull()) return QByteArray();
-    if (path.endsWith(".gif")) return bytes;            // moving pictures are kept as they are
+    if (path.endsWith(".gif") || kind == Items) return bytes;   // moving pictures and ball icons are kept as they are
 
     QByteArray out;
     QBuffer saved(&out);

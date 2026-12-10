@@ -30,6 +30,11 @@ private slots:
         QTest::newRow("picture as cry") << int(FileStore::Cries) << "latest/6.png" << false;
         QTest::newRow("cry climbing out") << int(FileStore::Cries) << "latest/6.ogg/../../x.ogg" << false;
         QTest::newRow("cry as picture") << int(FileStore::Pictures) << "latest/6.ogg" << false;
+        QTest::newRow("ball") << int(FileStore::Items) << "master-ball.png" << true;
+        QTest::newRow("ball up a folder") << int(FileStore::Items) << "../x.png" << false;
+        QTest::newRow("ball in a folder") << int(FileStore::Items) << "a/master-ball.png" << false;
+        QTest::newRow("moving ball") << int(FileStore::Items) << "master-ball.gif" << false;
+        QTest::newRow("capital ball") << int(FileStore::Items) << "Master-Ball.png" << false;
     }
     void safePath() {
         QFETCH(int, kind);
@@ -47,6 +52,9 @@ private slots:
         QVERIFY(!FileStore::looksRight(FileStore::Cries, png));
         QVERIFY(!FileStore::looksRight(FileStore::Pictures, html));
         QVERIFY(!FileStore::looksRight(FileStore::Cries, html));
+        QVERIFY(FileStore::looksRight(FileStore::Items, png));
+        QVERIFY(!FileStore::looksRight(FileStore::Items, gif));
+        QVERIFY(!FileStore::looksRight(FileStore::Items, html));
     }
 
     // A picture with a big empty border is kept with the border cut off, so it fills its frame
@@ -101,6 +109,31 @@ private slots:
         QVERIFY(pictures.url("../nope.png").isEmpty());
         QVERIFY(pictures.url("other/official-artwork/999999.png").isEmpty());
         QCOMPARE(pictures.revision(), 0);
+    }
+
+    void itemUrlEmptyUntilHere() {
+        Pictures pictures;
+        QVERIFY(pictures.itemUrl("../nope").isEmpty());
+        QVERIFY(pictures.itemUrl("master-ball").isEmpty());
+        // once it's here, it's found
+        const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + "/items";
+        QDir().mkpath(folder);
+        QImage ball(30, 30, QImage::Format_ARGB32);
+        ball.fill(Qt::transparent);
+        QVERIFY(ball.save(folder + "/cherish-ball.png"));
+        QCOMPARE(pictures.itemUrl("cherish-ball"), QUrl::fromLocalFile(folder + "/cherish-ball.png"));
+    }
+
+    // Ball icons are kept as they come, not trimmed, so every ball sits the same way
+    void itemsAreNotTrimmed() {
+        QImage ball(30, 30, QImage::Format_ARGB32);
+        ball.fill(Qt::transparent);
+        ball.setPixel(15, 15, qRgba(255, 0, 0, 255));
+        QByteArray png;
+        QBuffer buffer(&png);
+        ball.save(&buffer, "PNG");
+        QImage out = QImage::fromData(FileStore::prepared(FileStore::Items, "poke-ball.png", png));
+        QCOMPARE(out.size(), QSize(30, 30));
     }
 };
 

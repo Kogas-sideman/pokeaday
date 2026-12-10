@@ -35,8 +35,11 @@ TestCase {
         const cell = grid.itemAtIndex(Dex.todayId - 1)
         verify(cell.seen)
         verify(cell.picturePath !== "")
-        const other = grid.itemAtIndex(Dex.todayId === 1 ? 1 : 0)
-        verify(Tracker.seen(Dex.todayId === 1 ? 2 : 1) || !other.seen)
+        const otherIndex = Dex.todayId === 1 ? 1 : 0
+        grid.positionViewAtIndex(otherIndex, GridView.Contain)
+        const other = grid.itemAtIndex(otherIndex)
+        verify(other !== null)
+        verify(Tracker.seen(otherIndex + 1) || !other.seen)
     }
 
     function test_enterGoes() {

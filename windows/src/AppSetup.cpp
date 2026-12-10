@@ -10,6 +10,7 @@
 #include "FileStore.h"
 #include "Pictures.h"
 #include "Tracker.h"
+#include "TrainerProfile.h"
 
 void loadAppFonts() {
     for (const char* file : {":/fonts/JetBrainsMono-SemiBold.ttf", ":/fonts/JetBrainsMono-Bold.ttf",
@@ -40,14 +41,16 @@ static T* share(const char* name, T* object) {
 
 void registerAppObjects(QObject* owner, bool tv) {
     share("Pictures", new Pictures(owner));
-    auto* settings = new AppSettings(*new QSettings(owner), owner);
+    auto* appStore = new QSettings(owner);
+    auto* settings = new AppSettings(*appStore, owner);
     settings->setTv(tv);
     // The seen list lives under its own name, where the old app kept it
     // (in the default format, so tests that point settings at a throwaway folder don't touch your real list)
     auto* tracker = new Tracker(*new QSettings(QSettings::defaultFormat(), QSettings::UserScope, "PokeADay", "DexTracker", owner), owner);
     share("Settings", settings);
     share("Tracker", tracker);
-    auto* dex = share("Dex", new DexState(*settings, *tracker, owner));
+    auto* trainer = share("Trainer", new TrainerProfile(*appStore, owner));
+    auto* dex = share("Dex", new DexState(*settings, *tracker, *trainer, owner));
     share("DexList", new DexList(dex->dex(), owner));
     auto* cries = share("Cries", new CryPlayer(*settings, *new FileStore(FileStore::Cries, owner), owner));
     QObject::connect(dex, &DexState::changed, cries, [dex, cries] {
