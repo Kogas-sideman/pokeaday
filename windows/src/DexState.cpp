@@ -168,6 +168,16 @@ QVariantMap DexState::brief(int id) const {
             {"art_s", f.pictures.value("art_s")}, {"pixel", f.pictures.value("pixel")}};
 }
 
+QVariantMap DexState::formBrief(int key) const {
+    if (!m_cards.contains(key)) return {};
+    const QPair<int, int> card = m_cards.value(key);
+    const Pokemon& p = m_dex[card.first - 1];
+    const Form& f = p.forms[card.second];
+    return {{"id", p.id}, {"key", key}, {"name", p.name}, {"label", f.label},
+            {"art", f.pictures.value("art")}, {"art_s", f.pictures.value("art_s")},
+            {"pixel", f.pictures.value("pixel")}, {"pixel_s", f.pictures.value("pixel_s")}};
+}
+
 // ===================== GAMES =====================
 
 QString DexState::gameName(const QString& game) const {

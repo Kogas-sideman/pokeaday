@@ -9,6 +9,7 @@ FocusScope {
 
     property bool shown: false
     signal closed()
+    signal trainerCardRequested()
 
     function open() {
         shown = true
@@ -129,6 +130,14 @@ FocusScope {
             title: "ALWAYS ON TOP"
             OptionChip { objectName: "onTop_on"; text: "On"; chosen: Settings.alwaysOnTop; onActivated: Settings.alwaysOnTop = true }
             OptionChip { objectName: "onTop_off"; text: "Off"; chosen: !Settings.alwaysOnTop; onActivated: Settings.alwaysOnTop = false }
+        }
+        Setting {
+            title: "TRAINER CARD"
+            note: "Your name, sprite and Poké Balls"
+            OptionChip {
+                objectName: "trainerCardButton"; text: "Open"
+                onActivated: { menu.close(); menu.trainerCardRequested() }
+            }
         }
     }
 

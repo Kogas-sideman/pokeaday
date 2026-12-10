@@ -243,6 +243,21 @@ private slots:
         QCOMPARE(dex.revealPending(), dex.shinyDay());
     }
 
+    // The Trophy Case shows each shiny by its form's key
+    void formBriefFindsForms() {
+        DexState dex(*settings, *tracker, *trainer);
+        const Pokemon& charizard = dex.dex()[5];
+        const QVariantMap plain = dex.formBrief(charizard.forms[0].key);
+        QCOMPARE(plain["id"].toInt(), 6);
+        QCOMPARE(plain["name"].toString(), QString("Charizard"));
+        QVERIFY(!plain["pixel_s"].toString().isEmpty());
+        const QVariantMap mega = dex.formBrief(charizard.forms[1].key);
+        QCOMPARE(mega["id"].toInt(), 6);
+        QCOMPARE(mega["label"].toString(), charizard.forms[1].label);
+        QVERIFY(dex.formBrief(-5).isEmpty());
+        QVERIFY(dex.formBrief(999999).isEmpty());
+    }
+
     // The seen list stays where the old app kept it
     void trackerReadsOldList() {
         trackerFile->setValue("seenIds", QStringList{"1", "4", "7"});

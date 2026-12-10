@@ -60,6 +60,7 @@ set(QML_FILES
     qml/Reveal.qml
     qml/TrainerSprite.qml
     qml/TrainerSprites.js
+    qml/TrainerCard.qml
     qml/ArtPanel.qml
     qml/Footer.qml
     qml/Panel.qml

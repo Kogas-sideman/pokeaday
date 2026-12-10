@@ -69,6 +69,8 @@ public:
 
     // The basics about any Pokemon, for the evolution cards: id, name, types, art, art_s, pixel
     Q_INVOKABLE QVariantMap brief(int id) const;
+    // The same for one form, by its key, for the Trophy Case: id, key, name, label, art, art_s, pixel, pixel_s
+    Q_INVOKABLE QVariantMap formBrief(int key) const;
 
     // "lets-go-pikachu" -> "Let's Go Pikachu", and that game's color, light enough to read on black
     Q_INVOKABLE QString gameName(const QString& game) const;

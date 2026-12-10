@@ -34,7 +34,8 @@ FocusScope {
     }
 
     // ===================== THINGS THAT OPEN ON TOP =====================
-    // The dex tracker covers everything, the list covers the right side, and settings cover it all.
+    // The dex tracker covers everything, the list covers the right side, the trainer card covers those,
+    // and settings cover it all.
 
     TrackerView {
         id: trackerView
@@ -48,11 +49,18 @@ FocusScope {
         z: 20
         onClosed: stage.restoreFocus()
     }
+    TrainerCard {
+        id: trainerCard
+        anchors.fill: parent
+        z: 25
+        onClosed: stage.restoreFocus()
+    }
     SettingsMenu {
         id: settingsMenu
         anchors.fill: parent
         z: 30
         onClosed: stage.restoreFocus()
+        onTrainerCardRequested: trainerCard.open()
     }
     // The rare-day reveal, over everything, on a shiny day until you've seen it
     Reveal {
@@ -65,6 +73,7 @@ FocusScope {
     Connections { target: Dex; function onRevealChanged() { if (Dex.revealPending) reveal.open() } }
 
     Connections { target: nameBar; function onListRequested() { searchList.open("") } }
+    Connections { target: header; function onCardRequested() { trainerCard.open() } }
     Connections { target: header; function onTrackerRequested() { trackerView.open() } }
     Connections { target: header; function onSettingsRequested() { settingsMenu.open() } }
 
@@ -84,10 +93,11 @@ FocusScope {
     // Like a TV menu: an arrow key moves the highlight to the nearest thing you can press in that
     // direction. Only things on the top screen count, so a menu that's open keeps the highlight in it.
 
-    // What's on top right now: the reveal, the settings, the list, the tracker, or the main screen
+    // What's on top right now: the reveal, the settings, the trainer card, the list, the tracker, or the main screen
     function topScreen() {
         if (reveal.shown) return reveal
         if (settingsMenu.shown) return settingsMenu
+        if (trainerCard.shown) return trainerCard
         if (searchList.shown) return searchList
         if (trackerView.shown) return trackerView
         return stage
@@ -100,7 +110,7 @@ FocusScope {
             for (let i = 0; i < item.children.length; i++) {
                 const child = item.children[i]
                 if (!child.visible) continue
-                if ((child === trackerView || child === searchList || child === settingsMenu || child === reveal) && child !== topScreen()) continue
+                if ((child === trackerView || child === searchList || child === settingsMenu || child === reveal || child === trainerCard) && child !== topScreen()) continue
                 if (child.activeFocusOnTab && child.enabled) found.push(child)
                 else look(child)
             }
@@ -153,7 +163,8 @@ FocusScope {
 
     // After something closes: the highlight goes back to whatever's on top
     function restoreFocus() {
-        if (searchList.shown) searchList.focusBox()
+        if (trainerCard.shown) trainerCard.focusFirst()
+        else if (searchList.shown) searchList.focusBox()
         else if (trackerView.shown) trackerView.focusGrid()
         else nameBar.nameItem.forceActiveFocus()
     }
@@ -162,6 +173,7 @@ FocusScope {
     function back() {
         if (reveal.shown) reveal.close()
         else if (settingsMenu.shown) settingsMenu.close()
+        else if (trainerCard.shown) trainerCard.close()
         else if (searchList.shown) searchList.close()
         else if (trackerView.shown) trackerView.close()
         else tabs.focusCurrent()
