@@ -46,8 +46,29 @@ FocusScope {
                     font { family: Theme.fontFamily; pixelSize: Theme.medium; weight: Font.ExtraBold }
                 }
                 Text {
-                    x: 75; y: 39; text: modelData.role; color: Theme.dim
+                    objectName: "trainerRole" + index
+                    x: 75; y: 39; width: tag.x - x - 10; elide: Text.ElideRight
+                    // the region first, unless the role already says it
+                    text: (modelData.region && modelData.role.indexOf(modelData.region) < 0 ? modelData.region + " · " : "")
+                          + modelData.role
+                    color: Theme.dim
                     font { family: Theme.fontFamily; pixelSize: Theme.small; weight: Font.Bold }
+                }
+                // From the games or the anime
+                Rectangle {
+                    id: tag
+                    anchors.right: parent.right; anchors.rightMargin: 15; anchors.verticalCenter: parent.verticalCenter
+                    width: tagText.contentWidth + 20; height: 28; radius: 14
+                    readonly property bool anime: modelData.source === "Anime"
+                    color: "transparent"
+                    border.width: 2; border.color: anime ? "#B07CE0" : Theme.person
+                    Text {
+                        id: tagText
+                        objectName: "trainerTag" + index
+                        anchors.centerIn: parent
+                        text: parent.anime ? "ANIME" : "GAME"; color: parent.border.color
+                        font { family: Theme.fontFamily; pixelSize: 14; weight: Font.Bold; letterSpacing: 1.5 }
+                    }
                 }
             }
         }
