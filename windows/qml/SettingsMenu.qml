@@ -34,6 +34,13 @@ FocusScope {
             text: "SETTINGS"; color: Theme.accent
             font { family: Theme.fontFamily; pixelSize: Theme.small; weight: Font.Bold; letterSpacing: 4.5 }
         }
+        Text {
+            objectName: "versionText"
+            anchors.right: parent.right; anchors.rightMargin: 64
+            height: 56; verticalAlignment: Text.AlignVCenter
+            text: "VERSION " + Qt.application.version; color: Theme.dim
+            font { family: Theme.fontFamily; pixelSize: 14; weight: Font.Bold; letterSpacing: 1.5 }
+        }
         IconButton {
             objectName: "closeSettingsButton"
             anchors.right: parent.right; anchors.rightMargin: 8; y: 8

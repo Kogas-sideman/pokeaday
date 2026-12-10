@@ -85,6 +85,8 @@ foreach(file ${QML_FILES})
     set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${name})    # qrc:/Pokedex/Main.qml
 endforeach()
 qt_add_qml_module(pokedex_core URI Pokedex VERSION 1.0 QML_FILES ${QML_FILES})
+# The version at the top of this file, shown in the settings. Change it there for a new release.
+target_compile_definitions(pokedex_core PRIVATE POKEDEX_VERSION="${PROJECT_VERSION}")
 
 # The Pokemon data and the font, built into the app
 qt_add_resources(pokedex_core data PREFIX / BASE resources FILES
@@ -96,7 +98,8 @@ qt_add_resources(pokedex_core data PREFIX / BASE resources FILES
 
 set(APP_SOURCES src/main.cpp)
 if(WIN32)
-    list(APPEND APP_SOURCES app.rc)     # the icon
+    configure_file(app.rc.in app.rc @ONLY)                      # the icon, and the version in Properties
+    list(APPEND APP_SOURCES ${CMAKE_CURRENT_BINARY_DIR}/app.rc)
 endif()
 qt_add_executable(PokeADay WIN32 ${APP_SOURCES})
 target_link_libraries(PokeADay PRIVATE pokedex_core pokedex_coreplugin)
