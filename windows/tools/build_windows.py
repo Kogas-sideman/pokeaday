@@ -101,6 +101,7 @@ def anatomy(species):
         "female": species["gender_rate"],
         "growth": name_of("growth_rate", GROWTH),
         "catchRate": species["capture_rate"],
+        "baby": species["is_baby"],         # babies hatch, but can't breed themselves
     }
 
 

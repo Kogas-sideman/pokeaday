@@ -142,7 +142,7 @@ Item {
             big: ditto ? "Any partner" : cantBreed ? "Can't breed"
                : (page.body.eggCycles || 0) + " egg cycles"
             small: ditto ? "almost every Pokémon"
-                 : cantBreed ? (Dex.pokemon.rank === "" && page.body.eggCycles ? steps + " steps to hatch" : "")
+                 : cantBreed ? (page.body.baby && page.body.eggCycles ? steps + " steps to hatch" : "")
                  : "about " + steps + " steps"
         }
 

@@ -47,6 +47,11 @@ class CatchesTest(unittest.TestCase):
     def test_flying_counts_as_sky(self):
         self.assertEqual(bh.biomes_from_catches([("route-1", "overworld-flying")] * 3, PLACES), ["sky"])
 
+    def test_raid_dens_dont_count(self):
+        # Max Raid dens hold Pokemon that don't live there
+        self.assertEqual(bh.biomes_from_catches([("sea-route-19", "max-raid")] * 9 + walk("route-1"), PLACES),
+                         ["grassland"])
+
     def test_gifts_and_trades_dont_count(self):
         self.assertEqual(bh.biomes_from_catches([("mt-moon", "gift"), ("mt-moon", "npc-trade")], PLACES), [])
 
@@ -75,6 +80,11 @@ class AssignTest(unittest.TestCase):
         self.assertEqual(result["pokemon"][130], ["grassland"])
         self.assertEqual(result["pokemon"][41], ["cave"])           # the hand list isn't changed
         self.assertEqual(result["pokemon"][1], ["grassland"])
+
+    def test_sky_not_twice(self):
+        # Already in the Sky from flying catches: it isn't added again
+        everyone = {18: species(18, [("route-1", "overworld-flying")] * 3, types=("normal", "flying"))}
+        self.assertEqual(bh.assign(everyone, PLACES, {})["pokemon"][18], ["sky"])
 
     def test_family_fallback(self):
         everyone = {1: species(1, walk("viridian-forest"), family=[2]),

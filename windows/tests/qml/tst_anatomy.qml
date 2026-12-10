@@ -58,6 +58,13 @@ TestCase {
         compare(text("hatchText"), "Can't breed · 2,570 steps to hatch")
     }
 
+    function test_onlyBabiesHatch() {
+        Dex.goTo(31)                                // Nidoqueen: can't breed, and isn't a baby
+        compare(text("hatchText"), "Can't breed")
+        Dex.goTo(793)                               // Nihilego: an Ultra Beast, not a baby
+        compare(text("hatchText"), "Can't breed")
+    }
+
     function test_ditto() {
         Dex.goTo(132)
         compare(text("hatchText"), "Any partner · almost every Pokémon")

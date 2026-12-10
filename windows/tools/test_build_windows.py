@@ -15,7 +15,7 @@ def fake_species(**changes):
     species = {
         "shape": {"name": "quadruped"}, "color": {"name": "green"},
         "egg_groups": [{"name": "monster"}, {"name": "plant"}],
-        "hatch_counter": 20, "gender_rate": 1, "growth_rate": {"name": "medium-slow"}, "capture_rate": 45,
+        "hatch_counter": 20, "gender_rate": 1, "is_baby": False, "growth_rate": {"name": "medium-slow"}, "capture_rate": 45,
     }
     species.update(changes)
     return species
@@ -25,8 +25,11 @@ class AnatomyTest(unittest.TestCase):
     def test_anatomy_from_species(self):
         self.assertEqual(bw.anatomy(fake_species()), {
             "shape": "Quadruped", "color": "Green", "eggGroups": ["Monster", "Grass"], "eggCycles": 20,
-            "female": 1, "growth": "Medium Slow", "catchRate": 45,
+            "female": 1, "growth": "Medium Slow", "catchRate": 45, "baby": False,
         })
+
+    def test_baby(self):
+        self.assertTrue(bw.anatomy(fake_species(is_baby=True))["baby"])
 
     def test_genderless(self):
         self.assertEqual(bw.anatomy(fake_species(gender_rate=-1))["female"], -1)

@@ -41,9 +41,10 @@ BIOME_IDS = [b for b, _ in BIOMES]
 
 ULTRA_BEASTS = {793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806}
 
-# How you meet a Pokemon. These aren't the wild: they don't count for a biome, and a legendary met
+# How you meet a Pokemon. These aren't the wild (raid dens hold Pokemon from anywhere): they don't count
+# for a biome, and a legendary met
 # only these ways is ???
-NOT_WILD = {"gift", "gift-egg", "npc-trade", "dynamax-adventure", "pokemon-channel-pal", "pokemon-ranger",
+NOT_WILD = {"gift", "gift-egg", "npc-trade", "dynamax-adventure", "max-raid", "pokemon-channel-pal", "pokemon-ranger",
             "pokemon-battle-revolution", "new-york-pokecenter-wish-eggs", "colosseum-bonus-disc-us",
             "colosseum-bonus-disc-jpn", "snag", "snag-rematch"}
 # These are wild, but a legendary met only these ways (and the ways above) is still ???
@@ -168,7 +169,7 @@ def assign(everyone, places, hand, why=None):
                 left.append(n)
                 continue
             result[n], why[n] = own[relative], f"no wild catches; its family member #{relative}'s"
-        if (n not in hand and len(result[n]) == 1 and result[n] != ["unknown"]
+        if (n not in hand and len(result[n]) == 1 and result[n] not in (["unknown"], ["sky"])
                 and "flying" in s.types and "water" not in s.types):
             result[n], why[n] = result[n] + ["sky"], why[n] + ", and a Flying type"
     if left:
