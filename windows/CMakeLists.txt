@@ -58,6 +58,8 @@ set(QML_FILES
     qml/TypeBadge.qml
     qml/Sparkles.qml
     qml/Reveal.qml
+    qml/TrainerSprite.qml
+    qml/TrainerSprites.js
     qml/ArtPanel.qml
     qml/Footer.qml
     qml/Panel.qml
