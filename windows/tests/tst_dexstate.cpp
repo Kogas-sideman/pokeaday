@@ -243,6 +243,31 @@ private slots:
         QCOMPARE(dex.revealPending(), dex.shinyDay());
     }
 
+    // The ANATOMY page and the trainer tags come straight from the data
+    void anatomyAndTags() {
+        DexState dex(*settings, *tracker, *trainer);
+        dex.goTo(1);
+        const QVariantMap bulbasaur = dex.pokemon()["anatomy"].toMap();
+        QCOMPARE(bulbasaur["eggGroups"].toStringList(), QStringList({"Monster", "Grass"}));
+        QCOMPARE(bulbasaur["eggCycles"].toInt(), 20);
+        QCOMPARE(bulbasaur["female"].toInt(), 1);
+        QCOMPARE(bulbasaur["growth"].toString(), QString("Medium Slow"));
+        QCOMPARE(bulbasaur["catchRate"].toInt(), 45);
+        QCOMPARE(bulbasaur["shape"].toString(), QString("Quadruped"));
+        QCOMPARE(bulbasaur["color"].toString(), QString("Green"));
+        dex.goTo(150);
+        QCOMPARE(dex.pokemon()["anatomy"].toMap()["eggGroups"].toStringList(), QStringList({"Undiscovered"}));
+        QCOMPARE(dex.pokemon()["anatomy"].toMap()["female"].toInt(), -1);
+        dex.goTo(132);
+        QCOMPARE(dex.pokemon()["anatomy"].toMap()["eggGroups"].toStringList(), QStringList({"Ditto"}));
+        dex.goTo(121);                      // Starmie
+        QVariantMap misty;
+        for (const QVariant& t : dex.pokemon()["trainers"].toList())
+            if (t.toMap()["name"] == "Misty") misty = t.toMap();
+        QCOMPARE(misty["region"].toString(), QString("Kanto"));
+        QCOMPARE(misty["source"].toString(), QString("Game"));
+    }
+
     // The Trophy Case shows each shiny by its form's key
     void formBriefFindsForms() {
         DexState dex(*settings, *tracker, *trainer);

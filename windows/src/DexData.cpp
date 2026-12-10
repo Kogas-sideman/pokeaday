@@ -50,7 +50,9 @@ static Pokemon readPokemon(const QJsonObject& o) {
         p.evolutions.append({v["id"].toInt(), v["from"].toInt(), v["name"].toString(), v["how"].toString()});
     for (const QJsonValue& v : o["debuts"].toArray())
         p.debuts.append({v["form"].toString(), v["where"].toString(), v["title"].toString()});
-    for (const QJsonValue& v : o["trainers"].toArray()) p.trainers.append({v["name"].toString(), v["role"].toString()});
+    for (const QJsonValue& v : o["trainers"].toArray())
+        p.trainers.append({v["name"].toString(), v["role"].toString(), v["region"].toString(), v["source"].toString()});
+    p.anatomy = o["anatomy"].toObject().toVariantMap();
     for (const QJsonValue& v : o["forms"].toArray()) p.forms.append(readForm(v.toObject()));
     return p;
 }

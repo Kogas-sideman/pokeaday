@@ -65,6 +65,93 @@ def find_pictures(key, sprites, files):
     return pictures
 
 
+# ===================== ANATOMY =====================
+
+# PokeAPI's egg group names -> the games' names
+EGG_GROUPS = {
+    "monster": "Monster", "water1": "Water 1", "water2": "Water 2", "water3": "Water 3", "bug": "Bug",
+    "flying": "Flying", "ground": "Field", "fairy": "Fairy", "plant": "Grass", "humanshape": "Human-Like",
+    "mineral": "Mineral", "indeterminate": "Amorphous", "ditto": "Ditto", "dragon": "Dragon",
+    "no-eggs": "Undiscovered",
+}
+# PokeAPI's body shapes -> plain words
+SHAPES = {
+    "ball": "Round", "squiggle": "Serpentine", "fish": "Fish", "arms": "Head and arms", "blob": "Blob",
+    "upright": "Upright", "legs": "Head and legs", "quadruped": "Quadruped", "wings": "Winged",
+    "tentacles": "Tentacles", "heads": "Several heads", "humanoid": "Humanlike", "bug-wings": "Winged insect",
+    "armor": "Armored",
+}
+# PokeAPI's growth rates -> the games' names
+GROWTH = {
+    "slow": "Slow", "medium": "Medium Fast", "fast": "Fast", "medium-slow": "Medium Slow",
+    "slow-then-very-fast": "Erratic", "fast-then-very-slow": "Fluctuating",
+}
+
+
+def anatomy(species):
+    """The body and breeding facts for the ANATOMY page. female is in eighths, or -1 for genderless."""
+    def name_of(field, table):
+        item = species.get(field)
+        return table.get(item["name"], item["name"].replace("-", " ").title()) if item else ""
+    return {
+        "shape": name_of("shape", SHAPES),
+        "color": species["color"]["name"].title() if species.get("color") else "",
+        "eggGroups": [EGG_GROUPS.get(g["name"], g["name"].title()) for g in species["egg_groups"]],
+        "eggCycles": species["hatch_counter"] or 0,
+        "female": species["gender_rate"],
+        "growth": name_of("growth_rate", GROWTH),
+        "catchRate": species["capture_rate"],
+    }
+
+
+# ===================== TRAINER TAGS =====================
+
+REGIONS = ("Kanto", "Johto", "Hoenn", "Sinnoh", "Unova", "Kalos", "Alola", "Galar", "Paldea", "Hisui", "Kitakami")
+# Gym towns, and other roles that don't name their region
+REGION_OF = {
+    "Kanto": "Pewter Cerulean Vermilion Celadon Fuchsia Saffron Cinnabar Viridian",
+    "Johto": "Violet Azalea Goldenrod Ecruteak Cianwood Olivine Mahogany Blackthorn",
+    "Hoenn": "Rustboro Dewford Mauville Lavaridge Petalburg Fortree Mossdeep Sootopolis",
+    "Sinnoh": "Oreburgh Eterna Veilstone Pastoria Hearthome Canalave Snowpoint Sunyshore",
+    "Unova": "Striaton Nacrene Castelia Nimbasa Driftveil Mistralton Icirrus Opelucid Aspertia Virbank Humilau",
+    "Kalos": "Santalune Cyllage Shalour Coumarine Lumiose Laverre Anistar Snowbelle",
+    "Galar": "Turffield Hulbury Motostoke Stow-on-Side Ballonlea Circhester Spikemuth Hammerlocke",
+    "Paldea": "Cortondo Artazon Levincia Cascarrafa Medali Montenevera Alfornada Glaseado",
+}
+OTHER_ROLES = {
+    "Team Rocket Boss": "Kanto", "Team Aqua Boss": "Hoenn", "Team Magma Boss": "Hoenn", "Pyramid King": "Hoenn",
+    "Lorekeeper": "Hoenn", "Team Galactic Boss": "Sinnoh", "Iron Island trainer": "Sinnoh",
+    "Tower Tycoon": "Sinnoh", "Team Plasma": "Unova", "Team Plasma King": "Unova", "Blueberry Champion": "Unova",
+    "Blueberry Elite Four": "Unova", "Team Flare Boss": "Kalos", "Clemont's sister": "Kalos",
+    "Aether President": "Alola", "Team Skull": "Alola", "Team Skull Boss": "Alola", "Akala Kahuna": "Alola",
+    "Melemele Kahuna": "Alola", "Poni Kahuna": "Alola", "Ula'ula Kahuna": "Alola", "Team Star": "Paldea",
+    "Team Star's Big Boss": "Paldea", "Horizons hero": "Paldea", "Horizons captain": "Paldea",
+    "Isle of Armor rival": "Galar", "Former Steel Gym Leader": "Galar",
+    "Diamond Clan leader": "Hisui", "Pearl Clan leader": "Hisui", "Hisui merchant": "Hisui",
+}
+# Characters only in the anime, whatever their role says
+ANIME_ROLES = ("Anime ", "Horizons ", "Talks and walks upright", "Clemont's sister")
+ANIME_NAMES = {"Jessie", "James"}
+
+
+def trainer_tags(name, role):
+    """Where a trainer is from, and whether they're from the games or the anime"""
+    source = "Anime" if name in ANIME_NAMES or role.startswith(ANIME_ROLES) else "Game"
+    region = OTHER_ROLES.get(role, "")
+    if not region:
+        region = next((r for r in REGIONS if r in role), "")
+    if not region:
+        town = role.split(" Gym Leader")[0]
+        region = next((r for r, towns in REGION_OF.items() if town in towns.split()), "")
+    return {"region": region, "source": source}
+
+
+def all_trainer_roles():
+    """Every (name, role) in extras/trainers.txt"""
+    lines = (dex.EXTRAS / "trainers.txt").read_text(encoding="utf-8").splitlines()
+    return [tuple(line.split("|")[:2]) for line in lines if line and not line.startswith("#")]
+
+
 def describe(number, files, extras):
     species = dex.get_json(f"/api/v2/pokemon-species/{number}/")
     debuts, form_debuts, trainers = extras
@@ -85,7 +172,8 @@ def describe(number, files, extras):
         "evolutions": evolutions,
         "debuts": debuts.get(number, []) +
                   [{"form": label, **where} for label, where in form_debuts.get(number, [])],
-        "trainers": trainers.get(name, []),
+        "trainers": [{**t, **trainer_tags(t["name"], t["role"])} for t in trainers.get(name, [])],
+        "anatomy": anatomy(species),
         "forms": forms,
     }
 

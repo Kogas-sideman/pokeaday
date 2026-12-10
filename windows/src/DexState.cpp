@@ -25,10 +25,11 @@ static QVariantMap pokemonMap(const Pokemon& p) {
     for (const Evolution& e : p.evolutions)
         evolutions << QVariantMap{{"id", e.id}, {"name", e.name}, {"from", e.from}, {"how", e.how}};
     for (const Debut& d : p.debuts) debuts << QVariantMap{{"form", d.form}, {"where", d.where}, {"title", d.title}};
-    for (const Trainer& t : p.trainers) trainers << QVariantMap{{"name", t.name}, {"role", t.role}};
+    for (const Trainer& t : p.trainers)
+        trainers << QVariantMap{{"name", t.name}, {"role", t.role}, {"region", t.region}, {"source", t.source}};
     return {{"id", p.id}, {"number", QString("#%1").arg(p.id, 4, 10, QChar('0'))}, {"name", p.name},
             {"genus", p.genus}, {"rank", p.rank}, {"forms", forms}, {"evolutions", evolutions},
-            {"debuts", debuts}, {"trainers", trainers}};
+            {"debuts", debuts}, {"trainers", trainers}, {"anatomy", p.anatomy}};
 }
 
 // ===================== STARTING UP =====================

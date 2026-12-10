@@ -8,6 +8,7 @@
 #include <QHash>
 #include <QString>
 #include <QStringList>
+#include <QVariantMap>
 #include <QVector>
 
 struct DexEntry {
@@ -41,6 +42,8 @@ struct Debut {
 
 struct Trainer {
     QString name, role;
+    QString region;                 // "Kanto"..., or empty
+    QString source;                 // "Game" or "Anime"
 };
 
 struct Pokemon {
@@ -52,6 +55,8 @@ struct Pokemon {
     QVector<Form> forms;            // the first one is the normal one
     QVector<Debut> debuts;
     QVector<Trainer> trainers;
+    // Body and breeding: shape, color, eggGroups, eggCycles, female (eighths, -1 genderless), growth, catchRate
+    QVariantMap anatomy;
 };
 
 // Every Pokemon, in order. Number 1 is at position 0.
