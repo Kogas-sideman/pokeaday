@@ -1,5 +1,5 @@
 // FileStore.h - gets files from PokeAPI once, then keeps them on this computer.
-// One kind of store for pictures, another for cries.
+// One kind of store for pictures, another for cries, another for item icons (the Poké Balls).
 //
 // To stay safe, it only ever talks to PokeAPI's files on GitHub, over HTTPS. It doesn't follow links
 // to other sites, and it throws away anything too big or that isn't really a picture or a cry.
@@ -17,7 +17,7 @@ class FileStore : public QObject {
     Q_OBJECT
 
 public:
-    enum Kind { Pictures, Cries };
+    enum Kind { Pictures, Cries, Items };
 
     explicit FileStore(Kind kind, QObject* parent = nullptr);
 
