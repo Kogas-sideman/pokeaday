@@ -15,6 +15,12 @@ It runs on three things:
 
 Each folder has its own README with how to build it and use it.
 
+## Download
+
+Get the newest version from [**Releases**](https://github.com/Kogas-sideman/pokeaday/releases/latest): the Windows
+app as a zip (unzip it and run `PokeADay.exe`) and the DSi `.nds` file. The Raspberry Pi and the ESP32 are built
+from their folders.
+
 ![On a TV](docs/images/tv.png)
 
 ## Credits

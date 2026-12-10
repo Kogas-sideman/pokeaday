@@ -57,9 +57,17 @@ opens from there too.
 
 ## Getting the app
 
-GitHub builds it after every change. Open the **Actions** tab, click the newest "Windows app" run, and download
-**PokeADay-Windows** near the bottom. Unzip it anywhere and run `PokeADay.exe`. Downloads are kept for 30 days;
-press **Run workflow** to make a new one.
+Download the zip from [**Releases**](https://github.com/Kogas-sideman/pokeaday/releases/latest), unzip it anywhere
+and run `PokeADay.exe`. Windows may say "Windows protected your PC", because the app isn't signed with a paid
+certificate: click **More info**, then **Run anyway**.
+
+For the very newest changes, GitHub also builds it after every change. Open the **Actions** tab, click the newest
+"Windows app" run, and download **PokeADay-Windows** near the bottom (you need to be signed in to GitHub). These are
+kept for 30 days; press **Run workflow** to make a new one.
+
+To make a release, set the version at the top of `CMakeLists.txt` and push a tag with the same number, like
+`v2.0.0`. GitHub builds and tests it, then makes a draft release with the Windows zip and the DSi file for you to
+check and publish.
 
 ## Building it yourself
 
