@@ -57,6 +57,7 @@ set(QML_FILES
     qml/NameBar.qml
     qml/TypeBadge.qml
     qml/Sparkles.qml
+    qml/Reveal.qml
     qml/ArtPanel.qml
     qml/Footer.qml
     qml/Panel.qml

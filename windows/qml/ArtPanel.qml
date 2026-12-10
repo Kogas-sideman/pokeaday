@@ -100,6 +100,38 @@ FocusScope {
 
         Sparkles { anchors.fill: parent; anchors.margins: 40; visible: panel.shiny }
 
+        // A ribbon on today's Pokemon on a shiny day. A plain shape for now; real ribbons come later.
+        Item {
+            id: ribbon
+            objectName: "ribbon"
+            visible: Dex.shinyDay && Dex.id === Dex.todayId && Dex.form === Dex.todayForm
+            x: 44; y: frame.height - 112
+            width: 52; height: 84
+            Shape {
+                anchors.fill: parent
+                // the two tails, with a notch cut in each end
+                ShapePath {
+                    strokeWidth: 0; strokeColor: "transparent"
+                    fillColor: Theme.mix(Theme.gold, Theme.accent, 0.35)
+                    startX: 14; startY: 30
+                    PathLine { x: 4; y: 84 }
+                    PathLine { x: 13; y: 76 }
+                    PathLine { x: 22; y: 84 }
+                    PathLine { x: 26; y: 34 }
+                    PathLine { x: 30; y: 84 }
+                    PathLine { x: 39; y: 76 }
+                    PathLine { x: 48; y: 84 }
+                    PathLine { x: 38; y: 30 }
+                }
+            }
+            Rectangle {
+                width: 52; height: 52; radius: 26
+                color: Theme.gold
+                border.width: 4; border.color: Theme.mix(Theme.gold, Theme.black, 0.3)
+                Icon { anchors.centerIn: parent; width: 24; height: 24; name: "star"; color: Theme.black }
+            }
+        }
+
         // "LEGENDARY" or "MYTHICAL"
         Rectangle {
             visible: !!Dex.pokemon.rank

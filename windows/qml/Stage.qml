@@ -54,6 +54,16 @@ FocusScope {
         z: 30
         onClosed: stage.restoreFocus()
     }
+    // The rare-day reveal, over everything, on a shiny day until you've seen it
+    Reveal {
+        id: reveal
+        anchors.fill: parent
+        z: 40
+        onClosed: stage.restoreFocus()
+    }
+    Component.onCompleted: if (Dex.revealPending) reveal.open()
+    Connections { target: Dex; function onRevealChanged() { if (Dex.revealPending) reveal.open() } }
+
     Connections { target: nameBar; function onListRequested() { searchList.open("") } }
     Connections { target: header; function onTrackerRequested() { trackerView.open() } }
     Connections { target: header; function onSettingsRequested() { settingsMenu.open() } }
@@ -74,8 +84,9 @@ FocusScope {
     // Like a TV menu: an arrow key moves the highlight to the nearest thing you can press in that
     // direction. Only things on the top screen count, so a menu that's open keeps the highlight in it.
 
-    // What's on top right now: the settings, the list, the tracker, or the main screen
+    // What's on top right now: the reveal, the settings, the list, the tracker, or the main screen
     function topScreen() {
+        if (reveal.shown) return reveal
         if (settingsMenu.shown) return settingsMenu
         if (searchList.shown) return searchList
         if (trackerView.shown) return trackerView
@@ -89,7 +100,7 @@ FocusScope {
             for (let i = 0; i < item.children.length; i++) {
                 const child = item.children[i]
                 if (!child.visible) continue
-                if ((child === trackerView || child === searchList || child === settingsMenu) && child !== topScreen()) continue
+                if ((child === trackerView || child === searchList || child === settingsMenu || child === reveal) && child !== topScreen()) continue
                 if (child.activeFocusOnTab && child.enabled) found.push(child)
                 else look(child)
             }
@@ -149,7 +160,8 @@ FocusScope {
 
     // Esc or Backspace: close what's on top, or go back to the tabs
     function back() {
-        if (settingsMenu.shown) settingsMenu.close()
+        if (reveal.shown) reveal.close()
+        else if (settingsMenu.shown) settingsMenu.close()
         else if (searchList.shown) searchList.close()
         else if (trackerView.shown) trackerView.close()
         else tabs.focusCurrent()
