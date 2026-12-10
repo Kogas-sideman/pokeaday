@@ -26,3 +26,4 @@ target_link_libraries(shoot PRIVATE pokedex_core pokedex_coreplugin Qt6::Test Qt
 pokedex_test(tst_cries)
 pokedex_test(tst_deck)
 pokedex_test(tst_trainerprofile)
+pokedex_test(tst_tracker)
