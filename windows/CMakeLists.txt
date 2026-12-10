@@ -59,7 +59,7 @@ set(QML_FILES
     qml/Sparkles.qml
     qml/Reveal.qml
     qml/TrainerSprite.qml
-    qml/TrainerSprites.js
+    qml/TrainerSprites.qml
     qml/TrainerCard.qml
     qml/ArtPanel.qml
     qml/Footer.qml
@@ -79,7 +79,7 @@ set(QML_FILES
     qml/OptionChip.qml
     qml/SettingsMenu.qml
 )
-set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Theme.qml qml/TrainerSprites.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 foreach(file ${QML_FILES})
     get_filename_component(name ${file} NAME)
     set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${name})    # qrc:/Pokedex/Main.qml

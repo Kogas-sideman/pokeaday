@@ -1,8 +1,7 @@
-// TrainerSprite.qml - draws one of the trainer sprites (from TrainerSprites.js) in the outfit color
+// TrainerSprite.qml - draws one of the trainer sprites (from TrainerSprites.qml) in the outfit color
 // you picked, one square per pixel, or your imported picture instead if you have one.
 import QtQuick
 import Pokedex
-import "TrainerSprites.js" as Data
 
 Item {
     id: root
@@ -12,8 +11,8 @@ Item {
     property real pixel: 4                  // how big each pixel is
     property url custom: Trainer.customSprite
 
-    readonly property var sprites: Data.sprites
-    readonly property var outfits: Data.outfits
+    readonly property var sprites: TrainerSprites.sprites
+    readonly property var outfits: TrainerSprites.outfits
     readonly property var current: sprites[Math.max(0, Math.min(sprites.length - 1, sprite))]
     readonly property bool usingPicture: custom.toString() !== ""
 

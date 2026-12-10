@@ -115,7 +115,7 @@ Pokémon, downloads pictures and cries, and keeps the settings.
 | `src/Deck.cpp` | Your own shuffled deck of daily Pokémon, and your shiny days |
 | `src/TrainerProfile.cpp` | Your trainer ID, start date, name and sprite |
 | `src/Tracker.cpp` | The Pokémon, forms and shinies you've had, and the Poké Balls they earn |
-| `qml/TrainerCard.qml`, `qml/TrainerSprites.js` | The trainer card, the Trophy Case and the 10 sprites |
+| `qml/TrainerCard.qml`, `qml/TrainerSprites.qml` | The trainer card, the Trophy Case and the 10 sprites |
 | `src/DexData.cpp` | Reads the Pokémon from `resources/dex.json` |
 | `src/FileStore.cpp` | Downloads pictures and cries once and keeps them |
 | `src/AppSettings.cpp` | The settings |

@@ -43,6 +43,16 @@ TestCase {
         verify(findChild(stage, "nameButton").activeFocus)
     }
 
+    // It waits for you: an app left running at midnight still shows it when you come back
+    function test_waitsForYou() {
+        Dex.pretendRevealForTests(true)
+        const stage = createTemporaryObject(stageMaker, this)
+        const reveal = findChild(stage, "reveal")
+        wait(7000)
+        verify(reveal.shown)
+        verify(Dex.revealPending)
+    }
+
     function test_clickCloses() {
         Dex.pretendRevealForTests(true)
         const stage = createTemporaryObject(stageMaker, this)

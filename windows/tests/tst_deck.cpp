@@ -94,8 +94,36 @@ private slots:
         Deck deck(store, keysUpTo(12), 5);
         QCOMPARE(deck.size(), 12);
         for (int day = 0; day < 10; ++day) QCOMPARE(deck.keyForDay(day), firstTen[day]);
-        QCOMPARE(deck.keyForDay(10), 11);
-        QCOMPARE(deck.keyForDay(11), 12);
+        QCOMPARE(QSet<int>({deck.keyForDay(10), deck.keyForDay(11)}), QSet<int>({11, 12}));
+    }
+
+    // New cards at the end are shuffled too, not lined up in dex order
+    void newKeysAreShuffled() {
+        {
+            QSettings store(file("tail.ini"), QSettings::IniFormat);
+            Deck deck(store, keysUpTo(10), 5);
+        }
+        QSettings store(file("tail.ini"), QSettings::IniFormat);
+        Deck deck(store, keysUpTo(200), 5);
+        QVector<int> tail;
+        for (int day = 10; day < 200; ++day) tail << deck.keyForDay(day);
+        QVector<int> inOrder = tail;
+        std::sort(inOrder.begin(), inOrder.end());
+        QCOMPARE(inOrder.first(), 11);
+        QCOMPARE(inOrder.last(), 200);
+        QVERIFY(tail != inOrder);
+    }
+
+    // A saved order with nothing usable in it is shuffled fresh, not left in dex order
+    void allJunkReshuffles() {
+        QSettings store(file("alljunk.ini"), QSettings::IniFormat);
+        store.setValue("deck/order", "abc,,-4,99999");
+        Deck deck(store, keysUpTo(1510), 5);
+        QVector<int> order;
+        for (int day = 0; day < 1510; ++day) order << deck.keyForDay(day);
+        QVERIFY(order != keysUpTo(1510));
+        QSettings fresh(file("alljunk-fresh.ini"), QSettings::IniFormat);
+        QCOMPARE(Deck(fresh, keysUpTo(1510), 5).keyForDay(0), order[0]);
     }
 
     void junkIsSkipped() {

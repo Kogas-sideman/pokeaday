@@ -34,23 +34,21 @@ static quint64 lapSeed(quint32 trainerId, int lap) {
 Deck::Deck(QSettings& store, const QVector<int>& keys, quint32 trainerId) : m_keys(keys), m_trainerId(trainerId) {
     const QSet<int> known(keys.begin(), keys.end());
     const QString saved = store.value("deck/order").toString();
+    // Keep the saved order, skipping anything that isn't a card any more (or never was)
     QSet<int> used;
-    if (saved.isEmpty()) {
-        m_firstLap = shuffledKeys(keys, lapSeed(trainerId, 0));
-        used = known;
-    } else {
-        // Keep the saved order, skipping anything that isn't a card any more (or never was)
-        for (const QString& part : saved.split(',')) {
-            bool ok = false;
-            const int key = part.trimmed().toInt(&ok);
-            if (!ok || !known.contains(key) || used.contains(key)) continue;
-            m_firstLap << key;
-            used.insert(key);
-        }
+    for (const QString& part : saved.split(',', Qt::SkipEmptyParts)) {
+        bool ok = false;
+        const int key = part.trimmed().toInt(&ok);
+        if (!ok || !known.contains(key) || used.contains(key)) continue;
+        m_firstLap << key;
+        used.insert(key);
     }
-    // Cards that weren't in the saved order (new forms in a newer version) go at the end
+    // Cards that weren't in the saved order go at the end, shuffled too. That's every card the first
+    // time (or if the saved order was nothing but junk), or new forms from a newer version.
+    QVector<int> missing;
     for (int key : keys)
-        if (!used.contains(key)) m_firstLap << key;
+        if (!used.contains(key)) missing << key;
+    m_firstLap += shuffledKeys(missing, lapSeed(trainerId, 0) ^ quint64(m_firstLap.size()));
 
     QStringList order;
     for (int key : m_firstLap) order << QString::number(key);

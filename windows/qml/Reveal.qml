@@ -1,6 +1,6 @@
 // Reveal.qml - the rare-day reveal. The first time you see your Pokemon on one of your shiny days,
 // the screen dims, stars twinkle, "A RARE ENCOUNTER!" comes up, then your shiny Pokemon.
-// Any key or click closes it, or it closes by itself after a few seconds.
+// It stays until you press a key or click, so an app left running at midnight still has it waiting for you.
 import QtQuick
 import Pokedex
 
@@ -19,13 +19,11 @@ FocusScope {
         shown = true
         reveal.forceActiveFocus()
         intro.restart()
-        autoClose.restart()
     }
 
     function close() {
         if (!shown) return
         shown = false
-        autoClose.stop()
         Dex.revealSeen()
         closed()
     }
@@ -33,8 +31,6 @@ FocusScope {
     opacity: shown ? 1 : 0
     visible: shown || opacity > 0
     Behavior on opacity { NumberAnimation { duration: 300 } }
-
-    Timer { id: autoClose; interval: 6000; onTriggered: reveal.close() }
 
     Keys.onPressed: (event) => {
         reveal.close()
