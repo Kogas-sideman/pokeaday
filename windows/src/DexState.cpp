@@ -1,5 +1,9 @@
 #include "DexState.h"
 
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRandomGenerator>
 
 #include "AppSettings.h"
@@ -45,6 +49,7 @@ DexState::DexState(AppSettings& settings, Tracker& tracker, TrainerProfile& trai
             m_cards.insert(p.forms[i].key, {p.id, i});
         }
     m_tracker.setExtraFormCount(int(keys.size() - m_dex.size()));
+    loadHabitats();
     m_deck = new Deck(m_trainer.store(), keys, m_trainer.id());
     connect(&m_settings, &AppSettings::regionChanged, this, [this] {
         refreshEntries();
@@ -167,6 +172,37 @@ QVariantMap DexState::brief(int id) const {
     const Form& f = p.forms[0];
     return {{"id", p.id}, {"name", p.name}, {"types", f.types}, {"art", f.pictures.value("art")},
             {"art_s", f.pictures.value("art_s")}, {"pixel", f.pictures.value("pixel")}};
+}
+
+void DexState::loadHabitats() {
+    QFile file(":/habitats.json");
+    if (!file.open(QIODevice::ReadOnly)) qFatal("The habitat data is missing from the app. Build it again.");
+    const QJsonObject data = QJsonDocument::fromJson(file.readAll()).object();
+    m_biomes = data["biomes"].toArray().toVariantList();
+    const QJsonObject pokemon = data["pokemon"].toObject();
+    for (auto it = pokemon.begin(); it != pokemon.end(); ++it)
+        m_speciesBiomes.insert(it.key().toInt(), it.value().toVariant().toStringList());
+    const QJsonObject forms = data["forms"].toObject();
+    for (auto it = forms.begin(); it != forms.end(); ++it)
+        m_formBiomes.insert(it.key().toInt(), it.value().toVariant().toStringList());
+}
+
+QStringList DexState::livesHere() const {
+    const Pokemon& p = m_dex[m_id - 1];
+    const int key = p.forms.value(m_form).key;
+    return m_formBiomes.contains(key) ? m_formBiomes[key] : m_speciesBiomes.value(m_id);
+}
+
+QVariantList DexState::livesIn(const QString& biome) const {
+    QVariantList list;
+    for (const Pokemon& p : m_dex) {
+        if (m_speciesBiomes.value(p.id).contains(biome))
+            list << QVariantMap{{"id", p.id}, {"key", p.forms[0].key}, {"name", p.name}, {"label", QString()}};
+        for (int i = 1; i < p.forms.size(); ++i)
+            if (m_formBiomes.value(p.forms[i].key).contains(biome))
+                list << QVariantMap{{"id", p.id}, {"key", p.forms[i].key}, {"name", p.name}, {"label", p.forms[i].label}};
+    }
+    return list;
 }
 
 QVariantMap DexState::formBrief(int key) const {

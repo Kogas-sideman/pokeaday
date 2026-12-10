@@ -268,6 +268,47 @@ private slots:
         QCOMPARE(misty["source"].toString(), QString("Game"));
     }
 
+    // Where each Pokemon lives: 16 biomes, and the lists of who lives in each
+    void habitatsLoaded() {
+        DexState dex(*settings, *tracker, *trainer);
+        const QVariantList biomes = dex.biomes();
+        QCOMPARE(biomes.size(), 16);
+        QCOMPARE(biomes.first().toMap()["id"].toString(), QString("grassland"));
+        QCOMPARE(biomes.last().toMap()["name"].toString(), QString("???"));
+        dex.goTo(41);                                           // Zubat
+        QCOMPARE(dex.livesHere(), QStringList({"cave"}));
+        dex.goTo(150);                                          // Mewtwo
+        QCOMPARE(dex.livesHere(), QStringList({"unknown"}));
+        dex.goTo(793);                                          // Nihilego
+        QCOMPARE(dex.livesHere(), QStringList({"unknown"}));
+        for (int id = 1; id <= 1025; ++id) {
+            dex.goTo(id);
+            QVERIFY2(dex.livesHere().size() >= 1 && dex.livesHere().size() <= 2, qPrintable(QString::number(id)));
+        }
+        // A regional form lives where its own biomes say
+        dex.goTo(37);
+        const QStringList plain = dex.livesHere();
+        dex.chooseForm(1);                                      // Alolan Vulpix
+        QCOMPARE(dex.livesHere(), QStringList({"snow"}));
+        QVERIFY(plain != dex.livesHere());
+        // Everyone in a biome, in dex order, forms included
+        const QVariantList snow = dex.livesIn("snow");
+        bool alolanVulpix = false;
+        int last = 0;
+        for (const QVariant& v : snow) {
+            const QVariantMap m = v.toMap();
+            QVERIFY(m["id"].toInt() >= last);
+            last = m["id"].toInt();
+            if (m["key"].toInt() == 10103) alolanVulpix = (m["label"].toString() == "Alolan Form");
+        }
+        QVERIFY(alolanVulpix);
+        QVERIFY(!dex.livesIn("cave").isEmpty());
+        QVERIFY(dex.livesIn("nowhere").isEmpty());
+        int everyone = 0;
+        for (const QVariant& b : biomes) everyone += int(dex.livesIn(b.toMap()["id"].toString()).size());
+        QVERIFY(everyone >= 1025);
+    }
+
     // The Trophy Case shows each shiny by its form's key
     void formBriefFindsForms() {
         DexState dex(*settings, *tracker, *trainer);

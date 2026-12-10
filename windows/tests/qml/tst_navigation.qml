@@ -42,9 +42,9 @@ TestCase {
 
     function test_reachEverything() {
         const name = findChild(stage, "nameButton")
-        const always = ["tab0", "tab1", "tab2", "tab3", "tab4", "tab5", "cardButton", "trackerButton", "settingsButton", "closeButton",
+        const always = ["tab0", "tab1", "tab2", "tab3", "tab4", "tab5", "biomeButton", "cardButton", "trackerButton", "settingsButton", "closeButton",
                         "randomButton", "todayButton", "shinySwitch", "previousButton", "nextButton", "cryButton"]
-        const perPage = [["entryPrevious", "entryNext"], [], ["evoList"], ["formsGrid"], [], ["moreTab0", "moreTab1"]]
+        const perPage = [["entryPrevious", "entryNext", "livesIn0"], [], ["evoList"], ["formsGrid"], [], ["moreTab0", "moreTab1"]]
         for (let page = 0; page < 6; page++) {
             tabs.current = page
             wait(50)                                // one frame, for the new page to be laid out
@@ -66,7 +66,7 @@ TestCase {
     function test_arrowsMoveTheHighlight() {
         compare(stage.currentFocusable().objectName, "nameButton")
         keyClick(Qt.Key_Up)
-        verify(["cardButton", "trackerButton", "settingsButton", "closeButton"].includes(stage.currentFocusable().objectName)
+        verify(["biomeButton", "cardButton", "trackerButton", "settingsButton", "closeButton"].includes(stage.currentFocusable().objectName)
                || stage.currentFocusable().objectName.startsWith("tab"), stage.currentFocusable().objectName)
         keyClick(Qt.Key_Escape)                     // back to the tabs
         verify(stage.currentFocusable().objectName.startsWith("tab"))

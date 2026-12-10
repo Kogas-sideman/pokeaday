@@ -74,6 +74,8 @@ set(QML_FILES
     qml/SubTabs.qml
     qml/SizeChart.qml
     qml/AnatomyPage.qml
+    qml/BiomeScene.qml
+    qml/BiomePage.qml
     qml/MorePage.qml
     qml/SearchList.qml
     qml/TrackerView.qml
@@ -92,6 +94,7 @@ target_compile_definitions(pokedex_core PRIVATE POKEDEX_VERSION="${PROJECT_VERSI
 # The Pokemon data and the font, built into the app
 qt_add_resources(pokedex_core data PREFIX / BASE resources FILES
     resources/dex.json
+    resources/habitats.json
     resources/fonts/JetBrainsMono-Bold.ttf
     resources/fonts/JetBrainsMono-SemiBold.ttf
     resources/fonts/JetBrainsMono-ExtraBold.ttf

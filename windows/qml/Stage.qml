@@ -50,6 +50,12 @@ FocusScope {
         z: 20
         onClosed: stage.restoreFocus()
     }
+    BiomePage {
+        id: biomePage
+        anchors.fill: parent
+        z: 22
+        onClosed: stage.restoreFocus()
+    }
     TrainerCard {
         id: trainerCard
         anchors.fill: parent
@@ -75,6 +81,8 @@ FocusScope {
 
     Connections { target: nameBar; function onListRequested() { searchList.open("") } }
     Connections { target: header; function onCardRequested() { trainerCard.open() } }
+    Connections { target: header; function onBiomeRequested() { biomePage.open(Dex.livesHere[0] || "grassland") } }
+    Connections { target: dexPage; function onBiomeRequested(id) { biomePage.open(id) } }
     Connections { target: header; function onTrackerRequested() { trackerView.open() } }
     Connections { target: header; function onSettingsRequested() { settingsMenu.open() } }
 
@@ -99,6 +107,7 @@ FocusScope {
         if (reveal.shown) return reveal
         if (settingsMenu.shown) return settingsMenu
         if (trainerCard.shown) return trainerCard
+        if (biomePage.shown) return biomePage
         if (searchList.shown) return searchList
         if (trackerView.shown) return trackerView
         return stage
@@ -111,7 +120,7 @@ FocusScope {
             for (let i = 0; i < item.children.length; i++) {
                 const child = item.children[i]
                 if (!child.visible) continue
-                if ((child === trackerView || child === searchList || child === settingsMenu || child === reveal || child === trainerCard) && child !== topScreen()) continue
+                if ((child === trackerView || child === searchList || child === settingsMenu || child === reveal || child === trainerCard || child === biomePage) && child !== topScreen()) continue
                 if (child.activeFocusOnTab && child.enabled) found.push(child)
                 else look(child)
             }
@@ -165,6 +174,7 @@ FocusScope {
     // After something closes: the highlight goes back to whatever's on top
     function restoreFocus() {
         if (trainerCard.shown) trainerCard.focusFirst()
+        else if (biomePage.shown) biomePage.open(biomePage.biome)
         else if (searchList.shown) searchList.focusBox()
         else if (trackerView.shown) trackerView.focusGrid()
         else nameBar.nameItem.forceActiveFocus()
@@ -175,6 +185,7 @@ FocusScope {
         if (reveal.shown) reveal.close()
         else if (settingsMenu.shown) settingsMenu.close()
         else if (trainerCard.shown) trainerCard.close()
+        else if (biomePage.shown) biomePage.close()
         else if (searchList.shown) searchList.close()
         else if (trackerView.shown) trackerView.close()
         else tabs.focusCurrent()

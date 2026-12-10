@@ -33,6 +33,8 @@ class DexState : public QObject {
     Q_PROPERTY(int todayId READ todayId NOTIFY dayChanged)
     Q_PROPERTY(int todayForm READ todayForm NOTIFY dayChanged)
     Q_PROPERTY(bool revealPending READ revealPending NOTIFY revealChanged)
+    Q_PROPERTY(QVariantList biomes READ biomes CONSTANT)
+    Q_PROPERTY(QStringList livesHere READ livesHere NOTIFY changed)
     Q_PROPERTY(bool shinyDay READ shinyDay NOTIFY dayChanged)
     Q_PROPERTY(QDateTime nextDay READ nextDay NOTIFY dayChanged)
 
@@ -72,6 +74,12 @@ public:
     // The same for one form, by its key, for the Trophy Case: id, key, name, label, art, art_s, pixel, pixel_s
     Q_INVOKABLE QVariantMap formBrief(int key) const;
 
+    // Habitats (habitats.json): the 16 biomes as {id, name}, the biomes of the Pokemon (and form) on
+    // screen, and everyone who lives in one, in dex order, as {id, key, name, label}
+    QVariantList biomes() const { return m_biomes; }
+    QStringList livesHere() const;
+    Q_INVOKABLE QVariantList livesIn(const QString& biome) const;
+
     // "lets-go-pikachu" -> "Let's Go Pikachu", and that game's color, light enough to read on black
     Q_INVOKABLE QString gameName(const QString& game) const;
     Q_INVOKABLE QColor gameColor(const QString& game) const;
@@ -83,7 +91,8 @@ signals:
 
 private:
     void startDay();                                // works out today's Pokemon and when the next day starts
-    void markToday();                               // today's Pokemon, form and shiny go in the tracker
+    void markToday();
+    void loadHabitats();                               // today's Pokemon, form and shiny go in the tracker
     QDate currentDate() const;
     void refresh();                                 // rebuilds pokemon and entries, then says changed()
     void refreshEntries();
@@ -92,7 +101,10 @@ private:
     Tracker& m_tracker;
     TrainerProfile& m_trainer;
     QVector<Pokemon> m_dex;
-    QHash<int, QPair<int, int>> m_cards;            // card key -> Pokemon id and form index
+    QHash<int, QPair<int, int>> m_cards;
+    QVariantList m_biomes;
+    QHash<int, QStringList> m_speciesBiomes;        // Pokemon number -> its biomes
+    QHash<int, QStringList> m_formBiomes;           // form key -> its own biomes, for regional forms            // card key -> Pokemon id and form index
     Deck* m_deck = nullptr;
     int m_id = 1;
     int m_form = 0;

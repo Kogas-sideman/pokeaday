@@ -7,6 +7,7 @@ FocusScope {
     objectName: "dexPage"
 
     property int entry: 0
+    signal biomeRequested(string id)
     Connections { target: Dex; function onChanged() { page.entry = 0 } }
 
     readonly property var current: Dex.entries[Math.min(entry, Dex.entries.length - 1)]
@@ -21,6 +22,7 @@ FocusScope {
     Panel {
         anchors.fill: parent
         anchors.margins: 12
+        anchors.bottomMargin: 70                    // room for LIVES IN
 
         Flow {                                          // "Red / Blue", each in its game's color
             id: gameNames
@@ -81,6 +83,28 @@ FocusScope {
             icon: "right"; iconSize: 20
             iconColor: lit ? Theme.text : Theme.accent
             onActivated: page.turn(1)
+        }
+    }
+
+    // ===================== LIVES IN =====================
+    // Where it lives: each biome opens a page of everyone else who lives there
+    Row {
+        x: 12; y: parent.height - 58
+        spacing: 10
+        Text {
+            height: 48; verticalAlignment: Text.AlignVCenter
+            text: "LIVES IN"; color: Theme.dim
+            font { family: Theme.fontFamily; pixelSize: Theme.small; weight: Font.Bold; letterSpacing: 2 }
+        }
+        Repeater {
+            model: 2
+            OptionChip {
+                objectName: "livesIn" + index
+                readonly property string biome: Dex.livesHere[index] || ""
+                visible: biome !== ""
+                text: ((Dex.biomes.find(b => b.id === biome) || { name: "" }).name) + "  ›"
+                onActivated: page.biomeRequested(biome)
+            }
         }
     }
 }
