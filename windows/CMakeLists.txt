@@ -38,6 +38,8 @@ qt_add_library(pokedex_core STATIC
     src/CryPlayer.h
     src/Deck.cpp
     src/Deck.h
+    src/TrainerProfile.cpp
+    src/TrainerProfile.h
 )
 target_include_directories(pokedex_core PUBLIC src)
 target_link_libraries(pokedex_core PUBLIC Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia)
