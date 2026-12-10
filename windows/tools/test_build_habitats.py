@@ -102,11 +102,10 @@ class AssignTest(unittest.TestCase):
             bh.assign(everyone, PLACES, {})
         self.assertEqual(bh.assign(everyone, PLACES, bh.read_hand("906|grassland"))["pokemon"][906], ["grassland"])
 
-    def test_forms_only_when_different(self):
-        everyone = {37: species(37, walk("route-1"),
-                                forms={10103: walk("mt-moon"), 20037: walk("route-1")})}
-        result = bh.assign(everyone, PLACES, {})
-        self.assertEqual(result["forms"], {10103: ["cave"]})
+    def test_forms_only_from_the_hand_list(self):
+        # A form's own catches (raid dens, Gigantamax...) say little; regional forms are sorted by hand
+        everyone = {37: species(37, walk("route-1"), forms={10103: walk("mt-moon"), 20037: walk("route-1")})}
+        self.assertEqual(bh.assign(everyone, PLACES, {})["forms"], {})
 
     def test_hand_list_for_a_form(self):
         everyone = {37: species(37, walk("route-1"), forms={10103: []})}

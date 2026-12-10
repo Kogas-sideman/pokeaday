@@ -9,8 +9,8 @@ Each Pokemon lives in one or two of 16 biomes, worked out like this:
   3. Ultra Beasts, and legendaries you only ever meet once (box legendaries, roamers, events), are ???.
   4. A Pokemon you can't catch in the wild takes its evolution family's biomes.
   5. A Flying type (but not a Water type) with only one biome lives in the Sky too.
-  6. Anything left (most of Gen 9, which has no catch data), and any fixes, are in biome_by_hand.txt,
-     which wins over everything else.
+  6. Anything left (most of Gen 9, which has no catch data), any fixes, and regional forms (Alolan
+     Vulpix...) are in biome_by_hand.txt, which wins over everything else.
 The build stops, saying which ones, if a place has no biome or a Pokemon is left with none.
 
     python build_habitats.py               writes resources/habitats.json
@@ -174,12 +174,12 @@ def assign(everyone, places, hand, why=None):
     if left:
         raise BuildError(f"{len(left)} Pokemon have no biome yet. Add them to biome_by_hand.txt:\n  "
                          + ", ".join(str(n) for n in left))
+    # Forms: only regional forms really live somewhere else, and they're sorted by hand
     forms = {}
     for n, s in everyone.items():
-        for key, catches in s.forms.items():
-            biomes = hand.get(key) or biomes_from_catches(catches, places)
-            if biomes and biomes != result[n]:
-                forms[key], why[key] = biomes, ("biome_by_hand.txt" if key in hand else f"its own catches: {catches}")
+        for key in s.forms:
+            if key in hand and hand[key] != result[n]:
+                forms[key], why[key] = hand[key], "biome_by_hand.txt"
     return {"pokemon": result, "forms": forms}
 
 
@@ -243,6 +243,7 @@ def download(cache=None):
 
     data = json.loads((PROJECT / "resources" / "dex.json").read_text(encoding="utf-8"))
     types = {p["id"]: p["forms"][0]["types"] for p in data["pokemon"]}
+    form_keys = {f["key"] for p in data["pokemon"] for f in p["forms"]}       # only forms the app has
     everyone = {}
     for n in range(1, LAST_POKEMON + 1):
         s = species[f"/api/v2/pokemon-species/{n}/"]
@@ -252,7 +253,8 @@ def download(cache=None):
             number=n, legendary=s["is_legendary"] or s["is_mythical"], family=family,
             catches=catches_of(default["pokemon"]["url"]),
             forms={int(v["pokemon"]["url"].rstrip("/").split("/")[-1]): catches_of(v["pokemon"]["url"])
-                   for v in s["varieties"] if not v["is_default"]},
+                   for v in s["varieties"] if not v["is_default"]
+                   and int(v["pokemon"]["url"].rstrip("/").split("/")[-1]) in form_keys},
             types=types[n])
     return everyone
 

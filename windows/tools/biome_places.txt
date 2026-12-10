@@ -32,7 +32,7 @@ aspertia-city|urban
 axews-eye|grassland
 azalea-town|urban
 azure-bay|sea
-ballimere-lake|waters-edge
+ballimere-lake|grassland
 bell-tower|urban
 berry-forest|forest
 birth-island|urban
@@ -87,7 +87,7 @@ driftveil-city|urban
 driftveil-drawbridge|urban
 dusty-bowl|desert
 dyna-tree-hill|grassland
-east-lake-axewell|waters-edge
+east-lake-axewell|grassland
 ecruteak-city|urban
 embedded-tower|urban
 energy-plant|urban
@@ -279,10 +279,10 @@ kanto-victory-road-2|cave
 kindle-road|grassland
 konikoni-city|urban
 lake-acuity|snow
-lake-of-outrage|waters-edge
+lake-of-outrage|grassland
 lake-of-rage|waters-edge
-lake-valor|waters-edge
-lake-verity|waters-edge
+lake-valor|grassland
+lake-verity|grassland
 lakeside-cave|cave
 lavaridge-town|urban
 laverre-city|urban
@@ -319,7 +319,7 @@ mossdeep-city|urban
 mossdeep-space-center|urban
 motostoke|urban
 motostoke-outskirts|grassland
-motostoke-riverbank|waters-edge
+motostoke-riverbank|grassland
 mount-hokulani|mountain
 mount-lanakila|snow
 mt-coronet|mountain
@@ -336,7 +336,7 @@ navel-rock|mountain
 new-bark-town|urban
 new-mauville|urban
 newmoon-island|forest
-north-lake-miloch|waters-edge
+north-lake-miloch|grassland
 ns-castle|urban
 old-cemetery|snow
 old-chateau|urban
@@ -462,7 +462,7 @@ soaring-in-the-sky|sky
 solaceon-ruins|cave
 soothing-wetlands|swamp
 sootopolis-city|urban
-south-lake-miloch|waters-edge
+south-lake-miloch|grassland
 southern-island|waters-edge
 spear-pillar|mountain
 split-decision-ruins|snow
@@ -559,6 +559,6 @@ wedgehurst|urban
 weepth-chamber|cave
 wela-volcano-park|volcano
 wellspring-cave|cave
-west-lake-axewell|waters-edge
+west-lake-axewell|grassland
 whirl-islands|cave
 workout-sea|sea
