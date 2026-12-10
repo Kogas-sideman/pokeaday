@@ -30,7 +30,8 @@ FocusScope {
         StatsPage { anchors.fill: parent; visible: tabs.current === 1 }
         EvoPage { anchors.fill: parent; visible: tabs.current === 2; shiny: artPanel.shiny }
         FormsPage { anchors.fill: parent; visible: tabs.current === 3; shiny: artPanel.shiny }
-        MorePage { anchors.fill: parent; visible: tabs.current === 4; shiny: artPanel.shiny }
+        AnatomyPage { anchors.fill: parent; visible: tabs.current === 4; shiny: artPanel.shiny }
+        MorePage { anchors.fill: parent; visible: tabs.current === 5; shiny: artPanel.shiny }
     }
 
     // ===================== THINGS THAT OPEN ON TOP =====================

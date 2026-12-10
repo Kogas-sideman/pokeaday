@@ -42,10 +42,10 @@ TestCase {
 
     function test_reachEverything() {
         const name = findChild(stage, "nameButton")
-        const always = ["tab0", "tab1", "tab2", "tab3", "tab4", "cardButton", "trackerButton", "settingsButton", "closeButton",
+        const always = ["tab0", "tab1", "tab2", "tab3", "tab4", "tab5", "cardButton", "trackerButton", "settingsButton", "closeButton",
                         "randomButton", "todayButton", "shinySwitch", "previousButton", "nextButton", "cryButton"]
-        const perPage = [["entryPrevious", "entryNext"], [], ["evoList"], ["formsGrid"], ["moreTab0", "moreTab1", "moreTab2"]]
-        for (let page = 0; page < 5; page++) {
+        const perPage = [["entryPrevious", "entryNext"], [], ["evoList"], ["formsGrid"], [], ["moreTab0", "moreTab1"]]
+        for (let page = 0; page < 6; page++) {
             tabs.current = page
             wait(50)                                // one frame, for the new page to be laid out
             const found = reach(name)
@@ -54,11 +54,11 @@ TestCase {
             for (const item of found)
                 verify(reach(item).has(name), "can't get back to the name from " + item.objectName)
         }
-        tabs.current = 4
-        findChild(stage, "morePage").view = 1
+        tabs.current = 5
+        findChild(stage, "morePage").view = 0
         wait(50)
         verify(names(reach(name)).includes("trainerList"))
-        findChild(stage, "morePage").view = 2
+        findChild(stage, "morePage").view = 1
         wait(50)
         verify(names(reach(name)).includes("animeList"))
     }

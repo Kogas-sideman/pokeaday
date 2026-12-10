@@ -1,4 +1,4 @@
-// MorePage.qml - SIZE (next to a person), TRAINERS who use it, and its first ANIME appearances
+// MorePage.qml - the TRAINERS who use it, and its first ANIME appearances
 import QtQuick
 import Pokedex
 
@@ -8,23 +8,21 @@ FocusScope {
     property bool shiny: false
     property alias view: tabs.current
 
-    SubTabs { id: tabs; width: parent.width; labels: ["SIZE", "TRAINERS", "ANIME"]; namePrefix: "moreTab" }
+    SubTabs { id: tabs; width: parent.width; labels: ["TRAINERS", "ANIME"]; namePrefix: "moreTab" }
 
     Item {
         id: area
         y: tabs.height; width: parent.width; height: parent.height - y
 
-        SizeChart { anchors.fill: parent; visible: page.view === 0; shiny: page.shiny }
-
         // ===================== TRAINERS =====================
-        Nothing { objectName: "noTrainers"; visible: page.view === 1 && (Dex.pokemon.trainers || []).length === 0; text: "None on file" }
+        Nothing { objectName: "noTrainers"; visible: page.view === 0 && (Dex.pokemon.trainers || []).length === 0; text: "None on file" }
         ListView {
             objectName: "trainerList"
             activeFocusOnTab: true                  // so long lists can be scrolled with the keys
             highlightMoveDuration: 0
             onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
             readonly property bool highlighted: activeFocus && currentItem !== null
-            visible: page.view === 1 && count > 0
+            visible: page.view === 0 && count > 0
             anchors.fill: parent; anchors.margins: 12
             spacing: 9; clip: true
             model: Dex.pokemon.trainers || []
@@ -57,7 +55,7 @@ FocusScope {
         // ===================== ANIME =====================
         Column {
             objectName: "noAnime"
-            visible: page.view === 2 && (Dex.pokemon.debuts || []).length === 0
+            visible: page.view === 1 && (Dex.pokemon.debuts || []).length === 0
             anchors.centerIn: parent
             spacing: 6
             Text {
@@ -77,7 +75,7 @@ FocusScope {
             highlightMoveDuration: 0
             onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
             readonly property bool highlighted: activeFocus && currentItem !== null
-            visible: page.view === 2 && count > 0
+            visible: page.view === 1 && count > 0
             anchors.fill: parent; anchors.margins: 12
             spacing: 9; clip: true
             model: Dex.pokemon.debuts || []

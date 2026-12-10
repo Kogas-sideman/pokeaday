@@ -73,6 +73,7 @@ set(QML_FILES
     qml/FormsPage.qml
     qml/SubTabs.qml
     qml/SizeChart.qml
+    qml/AnatomyPage.qml
     qml/MorePage.qml
     qml/SearchList.qml
     qml/TrackerView.qml

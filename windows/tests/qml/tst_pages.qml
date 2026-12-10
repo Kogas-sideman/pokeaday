@@ -24,10 +24,10 @@ TestCase {
         compare(tabs.current, 0)                    // DEX
         keyClick(Qt.Key_PageDown)
         compare(tabs.current, 1)                    // STATS
-        for (let i = 0; i < 4; i++) keyClick(Qt.Key_PageDown)
+        for (let i = 0; i < 5; i++) keyClick(Qt.Key_PageDown)
         compare(tabs.current, 0)                    // round again
         keyClick(Qt.Key_PageUp)
-        compare(tabs.current, 4)                    // MORE
+        compare(tabs.current, 5)                    // MORE
     }
 
     function test_entryArrows() {

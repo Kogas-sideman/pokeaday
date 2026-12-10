@@ -1,4 +1,4 @@
-// PageTabs.qml - DEX, STATS, EVO, FORMS and MORE, along the top of the right side
+// PageTabs.qml - DEX, STATS, EVO, FORMS, ANATOMY and MORE, along the top of the right side
 import QtQuick
 
 FocusScope {
@@ -7,8 +7,8 @@ FocusScope {
     height: 75
 
     property int current: 0
-    readonly property var names: ["DEX", "STATS", "EVO", "FORMS", "MORE"]
-    readonly property var icons: ["dex", "stats", "evo", "forms", "more"]
+    readonly property var names: ["DEX", "STATS", "EVO", "FORMS", "ANATOMY", "MORE"]
+    readonly property var icons: ["dex", "stats", "evo", "forms", "body", "more"]
 
     // Next or previous tab, going round at the ends
     function step(by) { current = (current + by + names.length) % names.length }
@@ -54,6 +54,7 @@ FocusScope {
                     color: tab.active ? Theme.accent : tab.lit ? Theme.soft : Theme.dim
                 }
                 Text {
+                    objectName: "tabLabel"
                     y: 46; width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: tabs.names[index]
