@@ -47,6 +47,7 @@ jobs:
       - name: Run the tests
         env:
           QT_QPA_PLATFORM: offscreen
+          QT_FORCE_STDERR_LOGGING: 1          # so Qt's warnings show up here if a test fails
         run: |
           $env:PATH = "$env:QT/bin;$env:PATH"
           ctest --test-dir build -C Release --output-on-failure
