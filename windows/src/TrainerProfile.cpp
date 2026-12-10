@@ -68,16 +68,21 @@ QString TrainerProfile::importSprite(const QUrl& file) {
     const QString path = file.toLocalFile();
     const QFileInfo info(path);
     if (!info.isFile()) return tr("Couldn't find that picture.");
-    if (info.size() > MaxPictureBytes) return tr("That picture is too big. Keep it under 2 MB.");
+    if (info.size() > MaxPictureBytes) return tr("That picture is too big. Keep it under 20 MB.");
 
     QImageReader reader(path);
     reader.setDecideFormatFromContent(true);
-    if (reader.format() != "png") return tr("That isn't a PNG picture.");
+    reader.setAutoTransform(true);  // phone photos come out the right way up
+    if (reader.format() != "png" && reader.format() != "jpeg") return tr("That isn't a PNG or JPG picture.");
+    // Checked before opening it: a small file can still claim to be enormous
     const QSize size = reader.size();
-    if (!size.isValid() || size.width() > MaxPicture || size.height() > MaxPicture)
-        return tr("That picture is too big. Keep it up to 512 × 512.");
-    const QImage image = reader.read();
+    if (!size.isValid() || size.isEmpty()) return tr("Couldn't read that picture.");
+    if (size.width() > MaxOpenSide || size.height() > MaxOpenSide || qint64(size.width()) * size.height() > MaxOpenPixels)
+        return tr("That picture is too big to open.");
+    QImage image = reader.read();
     if (image.isNull()) return tr("Couldn't read that picture.");
+    if (image.width() > MaxPicture || image.height() > MaxPicture)
+        image = image.scaled(MaxPicture, MaxPicture, Qt::KeepAspectRatio, Qt::SmoothTransformation);
 
     // Saved fresh rather than copied, so only the picture itself comes along
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);

@@ -22,8 +22,10 @@ public:
     static constexpr int MaxName = 12;
     static constexpr int SpriteCount = 10;
     static constexpr int OutfitCount = 6;
-    static constexpr int MaxPicture = 512;              // pixels a side
-    static constexpr qint64 MaxPictureBytes = 2 << 20;  // 2 MB
+    static constexpr int MaxPicture = 512;                  // pictures are saved at most this many pixels a side
+    static constexpr qint64 MaxPictureBytes = 20 << 20;     // 20 MB
+    static constexpr int MaxOpenSide = 10000;               // anything bigger than this isn't opened at all
+    static constexpr qint64 MaxOpenPixels = 50'000'000;     // (about a 50-megapixel photo)
 
     explicit TrainerProfile(QSettings& store, QObject* parent = nullptr);
 
@@ -38,8 +40,8 @@ public:
     void setOutfit(int outfit);
     QUrl customSprite() const { return m_custom; }
 
-    // Copies a PNG into the app's own folder and uses it as your sprite.
-    // Returns "" if it worked, or a short reason it didn't.
+    // Copies a PNG or JPG into the app's own folder (shrunk to 512 on its longest side if it's bigger)
+    // and uses it as your sprite. Returns "" if it worked, or a short reason it didn't.
     Q_INVOKABLE QString importSprite(const QUrl& file);
     Q_INVOKABLE void clearSprite();
 
