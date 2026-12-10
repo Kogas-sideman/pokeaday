@@ -44,6 +44,7 @@ public:
     Q_INVOKABLE void clearSprite();
 
     void setIdForTests(quint32 id);
+    QSettings& store() const { return m_store; }  // the app's settings, where your deck is kept too
 
 signals:
     void changed();

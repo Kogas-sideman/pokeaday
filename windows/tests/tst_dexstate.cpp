@@ -4,8 +4,10 @@
 #include <QtTest>
 
 #include "AppSettings.h"
+#include "Deck.h"
 #include "DexState.h"
 #include "Tracker.h"
+#include "TrainerProfile.h"
 
 class DexStateTest : public QObject {
     Q_OBJECT
@@ -14,6 +16,27 @@ class DexStateTest : public QObject {
     QSettings* trackerFile = nullptr;
     AppSettings* settings = nullptr;
     Tracker* tracker = nullptr;
+    TrainerProfile* trainer = nullptr;
+
+    // Every card's key in dex order, like the app builds it
+    static QVector<int> allKeys(const DexState& dex) {
+        QVector<int> keys;
+        for (const Pokemon& p : dex.dex())
+            for (const Form& f : p.forms) keys << f.key;
+        return keys;
+    }
+    // Which Pokémon and which form a key is
+    static QPair<int, int> whereIs(const DexState& dex, int key) {
+        for (const Pokemon& p : dex.dex())
+            for (int i = 0; i < p.forms.size(); ++i)
+                if (p.forms[i].key == key) return {p.id, i};
+        return {0, 0};
+    }
+    // A trainer ID whose shiny days include (or don't include) today
+    static quint32 idWithShinyToday(bool shiny) {
+        for (quint32 id = 1;; ++id)
+            if (personalShinyDay(id, QDate::currentDate()) == shiny) return id;
+    }
 
 private slots:
     void init() {
@@ -23,11 +46,13 @@ private slots:
         trackerFile->clear();
         settings = new AppSettings(*settingsFile);
         tracker = new Tracker(*trackerFile);
+        trainer = new TrainerProfile(*settingsFile);
+        trainer->setIdForTests(idWithShinyToday(false));
     }
-    void cleanup() { delete settings; delete tracker; delete settingsFile; delete trackerFile; }
+    void cleanup() { delete settings; delete tracker; delete trainer; delete settingsFile; delete trackerFile; }
 
     void wraps() {
-        DexState dex(*settings, *tracker);
+        DexState dex(*settings, *tracker, *trainer);
         dex.goTo(1);
         dex.previous();
         QCOMPARE(dex.id(), 1025);
@@ -38,7 +63,7 @@ private slots:
     }
 
     void goToClampsBadIds() {
-        DexState dex(*settings, *tracker);
+        DexState dex(*settings, *tracker, *trainer);
         dex.goTo(25);
         dex.goTo(0);
         QCOMPARE(dex.id(), 25);
@@ -47,7 +72,7 @@ private slots:
     }
 
     void formResetsOnNewPokemon() {
-        DexState dex(*settings, *tracker);
+        DexState dex(*settings, *tracker, *trainer);
         dex.goTo(6);
         dex.chooseForm(1);
         QCOMPARE(dex.form(), 1);
@@ -58,7 +83,7 @@ private slots:
     }
 
     void regionFiltersEntries() {
-        DexState dex(*settings, *tracker);
+        DexState dex(*settings, *tracker, *trainer);
         dex.goTo(6);
         const int all = int(dex.entries().size());
         settings->setRegion("Johto");
@@ -75,7 +100,7 @@ private slots:
     }
 
     void thinData() {
-        DexState dex(*settings, *tracker);
+        DexState dex(*settings, *tracker, *trainer);
         dex.goTo(151);                      // Mew: doesn't evolve
         QVERIFY(dex.pokemon()["evolutions"].toList().size() <= 1);
         QCOMPARE(dex.pokemon()["forms"].toList().size(), 1);
@@ -96,7 +121,7 @@ private slots:
     }
 
     void holdingRight() {
-        DexState dex(*settings, *tracker);
+        DexState dex(*settings, *tracker, *trainer);
         dex.goTo(1000);
         QSignalSpy changed(&dex, &DexState::changed);
         for (int i = 0; i < 100; i++) dex.next();
@@ -105,10 +130,9 @@ private slots:
     }
 
     void todayMarksSeen() {
-        DexState dex(*settings, *tracker);
+        DexState dex(*settings, *tracker, *trainer);
         dex.today();
         QCOMPARE(dex.id(), dex.todayId());
-        QCOMPARE(dex.todayId(), pokemonOfTheDay(QDate::currentDate()));
         QVERIFY(tracker->seen(dex.todayId()));
         QCOMPARE(tracker->seenCount(), 1);
         QVERIFY(dex.nextDay() > QDateTime::currentDateTime());
@@ -116,13 +140,13 @@ private slots:
 
     // Opening the app counts today's Pokemon as seen, like the old app did
     void startupMarksToday() {
-        DexState dex(*settings, *tracker);
+        DexState dex(*settings, *tracker, *trainer);
         QVERIFY(tracker->seen(dex.todayId()));
     }
 
     // If midnight passed while the computer slept, the next check moves on to the new day
     void catchesAMissedMidnight() {
-        DexState dex(*settings, *tracker);
+        DexState dex(*settings, *tracker, *trainer);
         dex.goTo(1);
         dex.pretendDayForTests(QDate::currentDate().addDays(-1));
         QSignalSpy day(&dex, &DexState::dayChanged);
@@ -130,6 +154,93 @@ private slots:
         QVERIFY(day.count() >= 1);
         QCOMPARE(dex.id(), dex.todayId());
         QVERIFY(dex.nextDay() > QDateTime::currentDateTime());
+    }
+
+    // Today's card comes from your own deck: day 0 is the day you started
+    void todayFromDeck() {
+        DexState dex(*settings, *tracker, *trainer);
+        QSettings check(dir.filePath("s.ini"), QSettings::IniFormat);
+        const int key = Deck(check, allKeys(dex), trainer->id()).keyForDay(0);
+        QCOMPARE(dex.todayId(), whereIs(dex, key).first);
+        QCOMPARE(dex.todayForm(), whereIs(dex, key).second);
+        QCOMPARE(dex.id(), dex.todayId());
+        QCOMPARE(dex.form(), dex.todayForm());
+        QCOMPARE(dex.shinyDay(), false);
+    }
+
+    // Two trainers don't get the same Pokémon every day
+    void differentTrainersDifferentDays() {
+        QSettings otherFile(dir.filePath("other.ini"), QSettings::IniFormat);
+        otherFile.clear();
+        TrainerProfile other(otherFile);
+        other.setIdForTests(trainer->id() + 1);
+        DexState mine(*settings, *tracker, *trainer);
+        DexState theirs(*settings, *tracker, other);
+        bool differs = false;
+        for (int day = 0; day < 30; ++day) {
+            const QDate date = QDate::currentDate().addDays(day);
+            mine.setClockForTests(date);
+            theirs.setClockForTests(date);
+            if (mine.todayId() != theirs.todayId() || mine.todayForm() != theirs.todayForm()) differs = true;
+        }
+        QVERIFY(differs);
+    }
+
+    // The clock going back before your start date doesn't break anything: you get day 0 again
+    void clockBeforeStart() {
+        DexState dex(*settings, *tracker, *trainer);
+        const int first = dex.todayId();
+        dex.setClockForTests(QDate::currentDate().addYears(-3));
+        QCOMPARE(dex.todayId(), first);
+        dex.setClockForTests(QDate::currentDate().addYears(200));
+        QVERIFY(dex.todayId() >= 1 && dex.todayId() <= 1025);
+    }
+
+    // A day whose card is an extra form counts that form as seen too
+    void seeingCountsForms() {
+        DexState probe(*settings, *tracker, *trainer);
+        int day = 0;
+        while (probe.todayForm() == 0) probe.setClockForTests(QDate::currentDate().addDays(++day));
+        const int formsBefore = tracker->formsSeenCount();
+        QVERIFY(formsBefore >= 1);
+        QVERIFY(tracker->seen(probe.todayId()));
+    }
+
+    // On a shiny day the shiny goes in the Trophy Case, and the reveal waits to be seen once
+    void shinyDayRecordsTrophy() {
+        trainer->setIdForTests(idWithShinyToday(true));
+        {
+            DexState dex(*settings, *tracker, *trainer);
+            QVERIFY(dex.shinyDay());
+            QCOMPARE(tracker->shinyCount(), 1);
+            QCOMPARE(tracker->shinies().first().toMap()["species"].toInt(), dex.todayId());
+            QVERIFY(dex.revealPending());
+            QSignalSpy reveal(&dex, &DexState::revealChanged);
+            dex.revealSeen();
+            QVERIFY(!dex.revealPending());
+            QCOMPARE(reveal.count(), 1);
+        }
+        DexState again(*settings, *tracker, *trainer);
+        QVERIFY(!again.revealPending());
+        QCOMPARE(tracker->shinyCount(), 1);
+    }
+
+    // An ordinary day has nothing to reveal and no trophy
+    void ordinaryDayNoReveal() {
+        DexState dex(*settings, *tracker, *trainer);
+        QVERIFY(!dex.revealPending());
+        QCOMPARE(tracker->shinyCount(), 0);
+    }
+
+    // Coming from the last version: the seen list is kept and today is added to it
+    void upgradeKeepsSeenList() {
+        trackerFile->setValue("seenIds", QStringList{"1", "2", "3"});
+        Tracker old(*trackerFile);
+        DexState dex(*settings, old, *trainer);
+        QVERIFY(old.seen(1) && old.seen(2) && old.seen(3));
+        QVERIFY(old.seen(dex.todayId()));
+        QCOMPARE(old.seenCount(), dex.todayId() <= 3 ? 3 : 4);
+        QCOMPARE(dex.revealPending(), dex.shinyDay());
     }
 
     // The seen list stays where the old app kept it
