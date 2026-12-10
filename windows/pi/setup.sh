@@ -14,7 +14,7 @@ if [ "$(id -u)" -eq 0 ]; then
     echo "Run this without sudo. It asks for your password when it needs it."
     exit 1
 fi
-if [ ! -f "$SOURCE/CMakeLists.txt" ] || [ ! -d "$SOURCE/src" ]; then
+if [ ! -f "$SOURCE/CMakeLists.txt" ] || [ ! -d "$SOURCE/src" ] || [ ! -d "$SOURCE/qml" ]; then
     echo "Can't find the app's code in $SOURCE"
     exit 1
 fi
@@ -22,24 +22,32 @@ fi
 echo
 echo "== 1/4  Installing what the app needs. The first time takes a while =="
 sudo apt-get update
-sudo apt-get install -y build-essential cmake qt6-base-dev fonts-dejavu-core
+sudo apt-get install -y build-essential cmake fonts-dejavu-core \
+    qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
+    qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+    qml6-module-qtquick-shapes qml6-module-qtquick-templates qml6-module-qtqml-models \
+    qml6-module-qtqml-workerscript qml6-module-qtmultimedia \
+    gstreamer1.0-plugins-base gstreamer1.0-plugins-good
 
 echo
 echo "== 2/4  Copying the code to $APP =="
 mkdir -p "$APP"
 if [ "$SOURCE" != "$APP" ]; then
-    rm -rf "$APP/src" "$APP/resources" "$APP/pi"                # old copies, so deleted files don't linger
-    cp -r "$SOURCE/src" "$SOURCE/resources" "$SOURCE/pi" "$SOURCE/CMakeLists.txt" "$APP/"
+    rm -rf "$APP/src" "$APP/qml" "$APP/resources" "$APP/pi"      # old copies, so deleted files don't linger
+    cp -r "$SOURCE/src" "$SOURCE/qml" "$SOURCE/resources" "$SOURCE/pi" "$SOURCE/CMakeLists.txt" "$APP/"
 fi
 
 echo
 echo "== 3/4  Building. About 10 minutes on a Pi 3 =="
-cmake -S "$APP" -B "$APP/build" -DCMAKE_BUILD_TYPE=Release
+cmake -S "$APP" -B "$APP/build" -DCMAKE_BUILD_TYPE=Release -DPOKEDEX_TESTS=OFF        # the tests are for the PC
 cmake --build "$APP/build" -j 2       # 2 at a time, so a Pi 3 doesn't run out of memory
 
 echo
 echo "== 4/4  Starting it when the Pi turns on =="
-sudo usermod -aG video,input "$USER"                          # allowed to draw on the screen and read the keyboard
+# Allowed to use the graphics chip and read the keyboard (and the TV remote)
+for group in video render input; do
+    if getent group "$group" > /dev/null; then sudo usermod -aG "$group" "$USER"; fi
+done
 if command -v raspi-config > /dev/null; then
     sudo raspi-config nonint do_boot_behaviour B2               # log in on the TV by itself, no desktop
 else

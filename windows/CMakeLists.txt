@@ -4,39 +4,104 @@ project(PokeADay VERSION 2.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Network Qml Quick QuickControls2 Multimedia)
 
-set(SOURCES
-    src/main.cpp
-    src/PokedexWidget.cpp
-    src/PokedexWidget.h
-    src/Pages.cpp
-    src/Draw.cpp
-    src/Draw.h
-    src/DexData.cpp
-    src/DexData.h
-    src/ImageStore.cpp
-    src/ImageStore.h
-    src/ShinySparkle.cpp
-    src/ShinySparkle.h
-    src/GameFilter.cpp
-    src/GameFilter.h
-    src/DexTracker.cpp
-    src/DexTracker.h
-    src/PokemonData.h
-    resources/resources.qrc         # the Pokemon data and the font, built into the .exe
-)
-if(WIN32)
-    list(APPEND SOURCES app.rc)     # the icon
+# The tests are built too, unless you say -DPOKEDEX_TESTS=OFF (the Raspberry Pi setup does, to save time)
+option(POKEDEX_TESTS "Build the tests" ON)
+if(POKEDEX_TESTS)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Test QuickTest)
 endif()
 
-add_executable(${PROJECT_NAME} WIN32 ${SOURCES})
-target_link_libraries(${PROJECT_NAME} PRIVATE Qt6::Widgets Qt6::Network)
+# Everything except main() goes in a library, so the tests can use exactly the same code and screens
+qt_add_library(pokedex_core STATIC
+    src/AppSetup.cpp
+    src/AppSetup.h
+    src/FileStore.cpp
+    src/FileStore.h
+    src/Pictures.cpp
+    src/Pictures.h
+    src/DexData.cpp
+    src/DexData.h
+    src/PokemonData.h
+    src/Regions.cpp
+    src/Regions.h
+    src/AppSettings.cpp
+    src/AppSettings.h
+    src/DexList.cpp
+    src/DexList.h
+    src/DexState.cpp
+    src/DexState.h
+    src/Tracker.cpp
+    src/Tracker.h
+    src/CryPlayer.cpp
+    src/CryPlayer.h
+)
+target_include_directories(pokedex_core PUBLIC src)
+target_link_libraries(pokedex_core PUBLIC Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia)
+
+# Every screen, in qml/. "import Pokedex" gets them.
+set(QML_FILES
+    qml/Main.qml
+    qml/Theme.qml
+    qml/Icon.qml
+    qml/IconButton.qml
+    qml/Light.qml
+    qml/Countdown.qml
+    qml/Header.qml
+    qml/PokeButton.qml
+    qml/NameBar.qml
+    qml/TypeBadge.qml
+    qml/Sparkles.qml
+    qml/ArtPanel.qml
+    qml/Footer.qml
+    qml/Panel.qml
+    qml/PageTabs.qml
+    qml/DexPage.qml
+    qml/StatsPage.qml
+    qml/Stage.qml
+    qml/Nothing.qml
+    qml/EvoPage.qml
+    qml/FormsPage.qml
+    qml/SubTabs.qml
+    qml/SizeChart.qml
+    qml/MorePage.qml
+    qml/SearchList.qml
+    qml/TrackerView.qml
+    qml/OptionChip.qml
+    qml/SettingsMenu.qml
+)
+set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+foreach(file ${QML_FILES})
+    get_filename_component(name ${file} NAME)
+    set_source_files_properties(${file} PROPERTIES QT_RESOURCE_ALIAS ${name})    # qrc:/Pokedex/Main.qml
+endforeach()
+qt_add_qml_module(pokedex_core URI Pokedex VERSION 1.0 QML_FILES ${QML_FILES})
+
+# The Pokemon data and the font, built into the app
+qt_add_resources(pokedex_core data PREFIX / BASE resources FILES
+    resources/dex.json
+    resources/fonts/JetBrainsMono-Bold.ttf
+    resources/fonts/JetBrainsMono-SemiBold.ttf
+    resources/fonts/JetBrainsMono-ExtraBold.ttf
+)
+
+set(APP_SOURCES src/main.cpp)
+if(WIN32)
+    list(APPEND APP_SOURCES app.rc)     # the icon
+endif()
+qt_add_executable(PokeADay WIN32 ${APP_SOURCES})
+target_link_libraries(PokeADay PRIVATE pokedex_core pokedex_coreplugin)
 
 # Extra protection that makes bugs harder to abuse
 if(MSVC)
-    target_compile_options(${PROJECT_NAME} PRIVATE /W4 /sdl /guard:cf)
-    target_link_options(${PROJECT_NAME} PRIVATE /guard:cf /DYNAMICBASE /NXCOMPAT)
+    foreach(target PokeADay pokedex_core)
+        target_compile_options(${target} PRIVATE /W4 /sdl /guard:cf)
+    endforeach()
+    target_link_options(PokeADay PRIVATE /guard:cf /DYNAMICBASE /NXCOMPAT)
+endif()
+
+if(POKEDEX_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif()

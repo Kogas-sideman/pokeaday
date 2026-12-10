@@ -1,34 +1,39 @@
 # Poke-A-Day for Windows
 
-A small Pokédex window with a new Pokémon every day. It also runs full screen on a TV from a Raspberry Pi.
+A Pokédex with a new Pokémon every day, in a widescreen window. It also runs full screen on a TV from a
+Raspberry Pi.
 
 ## Using it
 
-| Tab | What's there |
+The big picture is on the left, and the pages are on the right:
+
+| Page | What's there |
 |---|---|
-| ART | Official art, moving pixel sprites or 3D, normal or shiny. Click left or right to flip through |
-| DEX | Entries from every game. Use the arrows or the mouse wheel |
+| DEX | Entries from every game, or just one region's (see Settings). The arrows go through them |
 | STATS | Base stats, height, weight, abilities |
-| EVO | Evolutions. Click one to go there |
-| FORMS | Megas, regional forms, Gigantamax and more. Click one to switch to it |
+| EVO | Evolutions. Choose one to go there |
+| FORMS | Megas, regional forms, Gigantamax and more. Choose one to see it |
 | MORE | Size next to a person, notable trainers, first anime appearances |
 
-**To find a Pokémon, just start typing** its name, number or type, then press Enter. You can also click
-the name at the top for the full list.
+**To find a Pokémon, just start typing** its name, number or type, then press Enter. You can also choose the name
+at the top for the full list. The speaker button next to the name plays its cry.
+
+Everything works with the mouse, or with only the keyboard (or a TV remote):
 
 | Key | What it does |
 |---|---|
-| Left, Right | Previous or next Pokémon |
-| Up, Down | Previous or next entry, or scroll |
-| Page Up, Page Down | Previous or next tab |
+| Arrows | Move the red highlight to the next thing in that direction |
+| Left, Right on the name | Previous or next Pokémon |
+| Enter | Press whatever has the highlight |
+| Esc or Backspace | Close what's open, or go back to the tabs |
+| Page Up, Page Down | Previous or next page |
 | Home | Today's Pokémon |
-| Esc | Close the list or the tracker |
 
-The buttons at the top right are wide/tall, the dex tracker, the game filter and close. Drag the window by its top bar.
+The buttons at the top right are the dex tracker, settings, and close.
 
-**Wide or tall.** The first button switches between the tall window (320 × 620) and a wide one (720 × 480).
-In wide, the picture stays on the left and the other tabs open on the right, so there's no ART tab.
-The app remembers which one you used last.
+**Settings** has everything in one place: which region's Pokédex entries to show, the art style (official art,
+pixel sprites or 3D), whether pixel sprites move, cries (on or off, how loud, new or the old Game Boy ones), and
+the window: windowed, borderless (drag it by the red lid) or fullscreen, and always on top.
 
 ## Getting the app
 
@@ -38,18 +43,22 @@ press **Run workflow** to make a new one.
 
 ## Building it yourself
 
-Needs Visual Studio with "Desktop development with C++", and Qt 6 (MSVC 2022 64-bit).
+Needs Visual Studio with "Desktop development with C++", and Qt 6.4 or newer (MSVC 2022 64-bit) with
+**Qt Multimedia** ticked in the Qt installer.
 
 1. Close the app if it's running. Windows can't replace a program that's open.
 2. Open this folder in Visual Studio, and choose **x64-Release** at the top.
 3. Press `Ctrl+Shift+B`. The app is `out/build/x64-Release/PokeADay.exe`.
 
-If it can't find the Qt DLLs, run `windeployqt PokeADay.exe` in that folder once.
+If it can't find the Qt files, run `windeployqt --qmldir qml PokeADay.exe` in that folder once (the `qml` folder is
+the one next to this README).
+
+The tests run with `ctest` in the build folder. `tests/shoot` takes screenshots of the screens.
 
 ## On a TV, with a Raspberry Pi
 
 The same app runs full screen on a TV from a Raspberry Pi 3 or newer, and starts by itself when the Pi turns on.
-It needs Wi-Fi for the pictures, and a keyboard (or keyboard and mouse) to get around.
+It needs Wi-Fi for the pictures and cries, and a keyboard to get around.
 
 1. On the PC, open **Raspberry Pi Imager**. Pick your Pi, then **Raspberry Pi OS (other)** > **Raspberry Pi OS Lite
    (64-bit)**, then the SD card. In the settings it offers, set a username and password, your **Wi-Fi**, and your
@@ -69,28 +78,33 @@ Every time the Pi starts, there's a 5-second countdown. Press any key during it 
 Pokédex. To update the app, copy the new code onto **bootfs** again and run `setup.sh` again. If something goes
 wrong, the app's messages are in `~/pokedex-tv.log`.
 
-`pi/start-tv.sh` works out the TV's size and runs `PokeADay --tv`, which fills the screen.
+`pi/start-tv.sh` runs `PokeADay --tv`, which fills the screen and draws with the Pi's graphics chip.
 
 ## The code
 
+The screens are in QML (in `qml/`), which says what's on screen and where. The C++ (in `src/`) loads the
+Pokémon, downloads pictures and cries, and keeps the settings.
+
 | File | What it does |
 |---|---|
-| `src/main.cpp` | Starts the app, in a window or full screen with `--tv`. Start reading here |
-| `src/PokedexWidget.cpp` | What happens when you click, scroll or type |
-| `src/Pages.cpp` | What every page looks like |
-| `src/Draw.cpp` | Colors, text, boxes and icons |
-| `src/DexData.cpp` | Reads the Pokémon, and picks today's |
-| `src/ImageStore.cpp` | Downloads pictures once and keeps them |
-| `src/GameFilter.cpp`, `src/DexTracker.cpp` | The two extra windows |
+| `src/main.cpp` | Starts the app. Start reading here |
+| `qml/Main.qml`, `qml/Stage.qml` | The window, and everything on it laid out on a 1280 × 720 stage |
+| `qml/Theme.qml` | Colors, text sizes and the font |
+| `qml/ArtPanel.qml`, `qml/DexPage.qml`... | One file per part of the screen |
+| `src/DexState.cpp` | Which Pokémon is on screen, and today's |
+| `src/DexData.cpp` | Reads the Pokémon from `resources/dex.json` |
+| `src/FileStore.cpp` | Downloads pictures and cries once and keeps them |
+| `src/AppSettings.cpp` | The settings |
 | `resources/dex.json` | All the text. Made by `tools/build_windows.py`, so don't edit it by hand |
 
-Good first changes: the colors at the top of `Draw.h`, or a new key in `keyPressEvent` in `PokedexWidget.cpp`.
+Good first changes: the colors in `qml/Theme.qml`, or a new key in `Keys.onPressed` in `qml/Stage.qml`.
 
 ## Security
 
 - The app never listens for connections, so there's nothing for anyone to connect to.
-- It only talks to `raw.githubusercontent.com/PokeAPI/sprites`, over HTTPS, and doesn't follow links elsewhere.
-- Downloads must be real PNG or GIF pictures of a sensible size. Nothing that's downloaded is ever run.
+- It only talks to PokeAPI's pictures and cries on `raw.githubusercontent.com`, over HTTPS, and doesn't follow links
+  elsewhere.
+- Downloads must be real PNG or GIF pictures or Ogg cries, of a sensible size. Nothing that's downloaded is ever run.
 - It has no accounts or passwords and sends nothing about you. Like any website, GitHub can see your IP address.
 - Never put passwords or Wi-Fi details in the code. `.gitignore` keeps `secrets.h` and `.env` off GitHub.
 

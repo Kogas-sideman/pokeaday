@@ -33,7 +33,7 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check aqtinstall==3.3.0
           if ($LASTEXITCODE) { exit 1 }
-          python -m aqt install-qt windows desktop 6.10.2 win64_msvc2022_64 --outputdir "$env:RUNNER_TEMP/Qt" --archives qtbase qtsvg
+          python -m aqt install-qt windows desktop 6.10.2 win64_msvc2022_64 --outputdir "$env:RUNNER_TEMP/Qt" --archives qtbase qtsvg qtdeclarative --modules qtmultimedia
           if ($LASTEXITCODE) { exit 1 }
           "QT=$env:RUNNER_TEMP/Qt/6.10.2/msvc2022_64" >> $env:GITHUB_ENV
 
@@ -44,11 +44,19 @@ jobs:
           cmake --build build --config Release --parallel
           if ($LASTEXITCODE) { exit 1 }
 
+      - name: Run the tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $env:PATH = "$env:QT/bin;$env:PATH"
+          ctest --test-dir build -C Release --output-on-failure
+          if ($LASTEXITCODE) { exit 1 }
+
       - name: Add the files it needs to run
         run: |
           New-Item -ItemType Directory PokeADay | Out-Null
           Copy-Item build/Release/PokeADay.exe PokeADay/
-          & "$env:QT/bin/windeployqt.exe" --release --no-translations --no-opengl-sw PokeADay/PokeADay.exe
+          & "$env:QT/bin/windeployqt.exe" --release --no-translations --no-opengl-sw --qmldir windows/qml PokeADay/PokeADay.exe
           if ($LASTEXITCODE) { exit 1 }
 
       - name: Check that it starts

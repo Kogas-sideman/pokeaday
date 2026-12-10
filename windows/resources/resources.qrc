@@ -1,8 +1,0 @@
-<RCC>
-    <qresource prefix="/">
-        <file>dex.json</file>
-        <file>fonts/JetBrainsMono-Bold.ttf</file>
-        <file>fonts/JetBrainsMono-SemiBold.ttf</file>
-        <file>fonts/JetBrainsMono-ExtraBold.ttf</file>
-    </qresource>
-</RCC>
