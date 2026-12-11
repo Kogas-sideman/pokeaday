@@ -159,7 +159,7 @@ void animationTick() {
   int frame = frameAt(animation, frameCount() * 50 / 3);
   if (frame != lastFrame) {
     lastFrame = frame;
-    topChanged = true;
+    artChanged = true;                    // just the picture area, not the whole screen
   }
 }
 

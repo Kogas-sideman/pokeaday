@@ -51,10 +51,12 @@ void startScreens() {
 }
 
 // Copies the first "rows" rows of a canvas to the real screen
-void show(const uint16_t* from, uint16_t* screen, int rows = SCREEN_H) {
+// Copies "rows" rows, starting at "first", from a canvas to the real screen
+void show(const uint16_t* from, uint16_t* screen, int rows = SCREEN_H, int first = 0) {
   uint32_t bytes = rows * SCREEN_W * 2;
+  from += first * SCREEN_W;
   DC_FlushRange(from, bytes);             // make sure what we drew is really in memory, not just in the cache
-  dmaCopy(from, screen, bytes);
+  dmaCopy(from, screen + first * SCREEN_W, bytes);
 }
 
 void showBoth() {
@@ -140,11 +142,16 @@ int main() {
     animationTick();
 
     if (topChanged) drawTopScreen();
+    else if (artChanged) drawArt();       // a moving sprite's next picture: only the picture area
     if (bottomChanged) drawBottomScreen();
     swiWaitForVBlank();
-    if (topChanged) show(topCanvas, topScreen);
-    else if (secondsLeft != lastSeconds) show(topCanvas, topScreen, HEADER_H);
+    if (topChanged) {
+      show(topCanvas, topScreen);
+    } else {
+      if (artChanged) show(topCanvas, topScreen, ART_H, ART_Y);
+      if (secondsLeft != lastSeconds) show(topCanvas, topScreen, HEADER_H);
+    }
     if (bottomChanged) show(bottomCanvas, bottomScreen);
-    topChanged = bottomChanged = false;
+    topChanged = bottomChanged = artChanged = false;
   }
 }

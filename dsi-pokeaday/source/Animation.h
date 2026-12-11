@@ -87,11 +87,13 @@ bool decodeFrame(const Animation& a, int frame, uint8_t* out) {
 // Draws one picture at (x, y), "size" pixels square, keeping the pixels sharp
 void drawAnimation(const Animation& a, int frame, int x, int y, int size) {
   static uint8_t pixels[96 * 96];
-  if (size < 1 || !decodeFrame(a, frame, pixels)) return;
+  static uint8_t from[160];               // which picture column each screen column shows
+  if (size < 1 || size > 160 || !decodeFrame(a, frame, pixels)) return;
+  for (int column = 0; column < size; column++) from[column] = column * a.side / size;
   for (int row = 0; row < size; row++) {
     const uint8_t* line = pixels + row * a.side / size * a.side;
     for (int column = 0; column < size; column++) {
-      uint8_t n = line[column * a.side / size];
+      uint8_t n = line[from[column]];
       if (n) drawPixel(x + column, y + row, a.palette[n]);
     }
   }

@@ -73,6 +73,7 @@ const char* const MORE_NAMES[MORE_COUNT] = { "TRAINERS", "ANIME" };
 
 // Set these when something changes, and main.cpp redraws that screen
 bool topChanged = true, bottomChanged = true;
+bool artChanged = false;                  // only the picture area of the top screen (a moving sprite)
 
 int current = 0;                  // position in dex (not the dex number)
 Pokemon pokemon;                  // full details of the one on screen
@@ -257,6 +258,13 @@ void drawNameBar() {
   drawText(name, 7, NAME_Y + 2 + (26 - font.h) / 2, font, COLOR_TEXT);
 }
 
+// Where a moving sprite goes: half as big again, standing near the bottom of the picture area
+void animationBox(int side, int* x, int* y, int* size) {
+  *size = smaller(ART_H - 8, side * 3 / 2);
+  *x = (SCREEN_W - *size) / 2;
+  *y = larger(ART_Y, ART_Y + ART_H - *size - 10);     // big ones touch the top, never the header
+}
+
 // In HabitatPage.h, further down
 extern int habitat;
 void drawHabitatTop();
@@ -264,6 +272,13 @@ void drawHabitatBottom();
 int habitatScreens();
 int livesInBiomes(int found[2]);
 void drawLivesIn(int bottom);
+
+// The glow and scanner lines behind the picture, kept so a moving sprite can be redrawn on them
+// without working them out again (that's most of the work of the top screen)
+uint16_t artBackground[SCREEN_W * ART_H];
+
+// Everything in the picture area that goes on top of the background
+void drawArtForeground();
 
 void drawTopScreen() {
   if (habitat >= 0) {
@@ -274,11 +289,23 @@ void drawTopScreen() {
   drawHeader();
   drawGlow(ART_Y, ART_H);
   drawScanner(ART_Y, ART_H);
+  memcpy(artBackground, canvas + ART_Y * SCREEN_W, sizeof(artBackground));
+  drawArtForeground();
+  drawNameBar();
+}
 
+// Only the picture area, for the next picture of a moving sprite: the kept background, then the rest
+void drawArt() {
+  canvas = topCanvas;
+  memcpy(canvas + ART_Y * SCREEN_W, artBackground, sizeof(artBackground));
+  drawArtForeground();
+}
+
+void drawArtForeground() {
   if (animation.frames > 0) {
     // A moving pixel sprite, half as big again, standing near the bottom
-    int size = smaller(ART_H - 8, animation.side * 3 / 2);
-    int x = (SCREEN_W - size) / 2, y = ART_Y + ART_H - size - 10;
+    int x, y, size;
+    animationBox(animation.side, &x, &y, &size);
     for (int dy = -5; dy <= 5; dy++) {
       int half = size * 3 / 10;
       for (int dx = -half; dx <= half; dx++) {
@@ -324,7 +351,6 @@ void drawTopScreen() {
     capitals(pokemon.rank, rank, sizeof(rank));
     drawTag(rank, SCREEN_W - 12 - textWidth(rank, FONT_TINY) - 10, y, COLOR_GOLD);
   }
-  drawNameBar();
 }
 
 // ===================== BAR AND TABS =====================
@@ -393,6 +419,47 @@ int drawGames(const char* games, int left, int y, int width) {
   return y + GAME_LINE_H;
 }
 
+// How many lines drawGames needs for these games
+int countGameLines(const char* games, int width) {
+  int x = 0, lines = 1;
+  char key[32], another[32];
+  for (int i = 0; itemOf(games, i, key, sizeof(key)); i++) {
+    NamedColor game = lookUp(GAMES, key);
+    bool isLast = !itemOf(games, i + 1, another, sizeof(another));
+    int needed = textWidth(game.label, FONT_TINY);
+    if (x > 0 && x + needed > width) {
+      x = 0;
+      lines++;
+    }
+    x += needed + (isLast ? 0 : 6 + FONT_TINY.w);
+  }
+  return lines;
+}
+
+// Where the entry's box ends: above the pager when there are more entries, and above LIVES IN
+int dexEntryBottom(int entryCount, bool livesIn) {
+  int bottom = entryCount > 1 ? PAGER_Y : TABS_Y;
+  return livesIn ? bottom - 19 : bottom;
+}
+
+// How an entry's text is drawn: big letters if they fit, or else small ones
+struct EntryLook {
+  const Font* font;
+  int charsPerLine, lineHeight;
+};
+
+// Picks the biggest letters that fit between "top" and "bottom". Returns false if none do
+// (then "look" is the smallest, and the text runs over).
+bool fitEntry(const char* text, int top, int bottom, EntryLook* look) {
+  static const EntryLook LOOKS[] = { { &FONT_BODY, ENTRY_CHARS, ENTRY_LINE_H }, { &FONT_TINY, 39, 11 },
+                                     { &FONT_TINY, 39, 10 }, { &FONT_TINY, 39, 9 } };
+  for (const EntryLook& l : LOOKS) {
+    *look = l;
+    if (top + countLines(text, l.charsPerLine) * l.lineHeight <= bottom) return true;
+  }
+  return false;
+}
+
 void drawDexPage() {
   // The category, with height and weight on the right
   const Form& form = currentForm();
@@ -417,12 +484,10 @@ void drawDexPage() {
     drawText(note, 8, PAGE_Y + 3, FONT_TINY, COLOR_GOLD);
   }
   const int top = PAGE_Y + 17;
-  int bottom = count > 1 ? PAGER_Y : TABS_Y;
   int found[2];
-  if (livesInBiomes(found) > 0) {       // LIVES IN goes under the entry
-    drawLivesIn(bottom - 1);
-    bottom -= 19;
-  }
+  bool livesIn = livesInBiomes(found) > 0;
+  if (livesIn) drawLivesIn(dexEntryBottom(count, false) - 1);     // LIVES IN goes under the entry
+  int bottom = dexEntryBottom(count, livesIn);
   drawBox(4, top, SCREEN_W - 8, bottom - top - 2, 5, COLOR_PANEL, COLOR_LINE);
   if (count == 0) {
     drawNothing("No entries");
@@ -431,10 +496,10 @@ void drawDexPage() {
   const DexEntry& entry = pokemon.entries[shown[limit(subPage, 0, count - 1)]];
   int y = drawGames(entry.games, 10, top + 2, SCREEN_W - 20);
   fillRect(10, y, SCREEN_W - 20, 1, COLOR_LINE);
-  // A few entries are very long, so those get smaller letters
-  bool fits = y + 1 + countLines(entry.text, ENTRY_CHARS) * ENTRY_LINE_H <= bottom - 4;
-  if (fits) drawWrapped(entry.text, 9, y + 1, ENTRY_CHARS, FONT_BODY, ENTRY_LINE_H, COLOR_TEXT);
-  else drawWrapped(entry.text, 9, y + 1, 39, FONT_TINY, 11, COLOR_TEXT);
+  // A few entries are very long, so those get smaller letters, closer together
+  EntryLook look;
+  fitEntry(entry.text, y + 1, bottom - 4, &look);
+  drawWrapped(entry.text, 9, y + 1, look.charsPerLine, *look.font, look.lineHeight, COLOR_TEXT);
   drawPager(subPage, count);
 }
 

@@ -26,6 +26,7 @@ int main(int argc, char** argv) {
     return 1;
   }
   int forms = 0;
+  loadHabitats();
   for (int i = 0; i < dex.count; i++) {
     int id = dex[i].id;
     if (!loadPokemon(id, pokemon)) {
@@ -60,6 +61,20 @@ int main(int argc, char** argv) {
       int both = textWidth("PERSON 5'7\"", FONT_TINY) + 10 + textWidth(label, FONT_TINY);
       if (both > SCREEN_W - 12) tooWide("size chart labels", id, label, both, SCREEN_W - 12);
     }
+    // DEX: every entry, in the box that's left with LIVES IN and the pager under it
+    int found[2];
+    bool livesIn = pokemon.forms.count > 0 && livesInBiomes(found) > 0;
+    for (int e = 0; e < pokemon.entries.count; e++) {
+      const DexEntry& entry = pokemon.entries[e];
+      int bottom = dexEntryBottom(pokemon.entries.count, livesIn);
+      int gamesEnd = PAGE_Y + 17 + 2 + countGameLines(entry.games, SCREEN_W - 20) * GAME_LINE_H;
+      EntryLook look;
+      if (!fitEntry(entry.text, gamesEnd + 1, bottom - 4, &look)) {
+        printf("#%d entry %d (%s) doesn't fit, even in the smallest letters\n", id, e, entry.games);
+        problems++;
+      }
+    }
+
     // MORE > TRAINERS: the name, then at least a little of the role, then the tag
     for (int t = 0; t < pokemon.trainers.count; t++) {
       const Trainer& tr = pokemon.trainers[t];

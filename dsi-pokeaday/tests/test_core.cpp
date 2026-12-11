@@ -397,6 +397,7 @@ TEST(noHabitatsFile) {
 // ===================== CRIES =====================
 
 extern uint32_t lastSoundBytes;
+extern uint32_t fakeFrames;
 extern int lastSoundRate, lastSoundVolume;
 
 // Writes a pack with one sound for each key, "bytes" long
@@ -513,6 +514,43 @@ TEST(noAnimFallsBack) {
   loadCurrentPicture();
   CHECK_EQ(animation.frames, 0);
   settings = Settings();
+}
+
+TEST(bigSpriteStaysInArt) {
+  for (int side : { 10, 60, 90, 91, 96 }) {
+    int x, y, size;
+    animationBox(side, &x, &y, &size);
+    CHECK(y >= ART_Y);                        // not in the header
+    CHECK(y + size <= ART_Y + ART_H);         // not in the name bar
+    CHECK(x >= 0 && x + size <= SCREEN_W);
+  }
+}
+
+// A new frame of a moving sprite redraws only the picture area, the same as a full redraw would
+TEST(animationRedrawsOnlyArt) {
+  openOnCard(1);
+  settings.style = 1;
+  settings.moving = true;
+  loadCurrentPicture();
+  CHECK_EQ(animation.frames, 3);
+  fakeFrames = 0;
+  drawTopScreen();
+  topChanged = artChanged = false;
+  topCanvas[5 * SCREEN_W + 100] = 0x8123;                 // marks in the header and the name bar
+  topCanvas[(NAME_Y + 10) * SCREEN_W + 100] = 0x8456;
+  fakeFrames = 9;                                          // 150 ms: the next picture
+  animationTick();
+  CHECK(artChanged);
+  CHECK(!topChanged);
+  drawArt();
+  CHECK_EQ(topCanvas[5 * SCREEN_W + 100], 0x8123);
+  CHECK_EQ(topCanvas[(NAME_Y + 10) * SCREEN_W + 100], 0x8456);
+  static uint16_t art[SCREEN_W * ART_H];
+  memcpy(art, topCanvas + ART_Y * SCREEN_W, sizeof(art));
+  drawTopScreen();                                         // a full redraw of the same moment
+  CHECK(memcmp(art, topCanvas + ART_Y * SCREEN_W, sizeof(art)) == 0);
+  settings = Settings();
+  fakeFrames = 0;
 }
 
 int main() {
