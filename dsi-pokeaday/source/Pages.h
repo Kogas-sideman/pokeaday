@@ -7,15 +7,16 @@
     164  the name and types
 
   Bottom screen:
-    0    bar: previous, picture style, shiny, next
+    0    bar: previous, settings, shiny, cry, list, next
     25   the page itself
-    162  tabs
+    162  tabs: DEX, STATS, EVO, FORMS, ANATOMY, MORE (the same as the Windows version)
 */
 #pragma once
 
 #include "DexData.h"
 #include "Habitats.h"
 #include "Regions.h"
+#include "Settings.h"
 #include "Draw.h"
 
 // ===================== LAYOUT AND COLORS =====================
@@ -43,9 +44,12 @@ const uint16_t COLOR_BLACK = COLOR(0x101010);
 const uint16_t COLOR_GOLD = COLOR(0xFFDD57);
 const uint16_t COLOR_PERSON = COLOR(0x8FA3B5);
 
-enum Page { PAGE_DEX, PAGE_STATS, PAGE_EVO, PAGE_FORMS, PAGE_MORE, PAGE_LIST, PAGE_COUNT };
-const char* const PAGE_NAMES[PAGE_COUNT] = { "DEX", "STATS", "EVO", "FORMS", "MORE", "LIST" };
-const Icon* const PAGE_ICONS[PAGE_COUNT] = { &ICON_DEX, &ICON_STATS, &ICON_EVO, &ICON_FORMS, &ICON_MORE, &ICON_LIST };
+// The first six are the tabs. LIST and SETTINGS open from the bar.
+enum Page { PAGE_DEX, PAGE_STATS, PAGE_EVO, PAGE_FORMS, PAGE_ANATOMY, PAGE_MORE, PAGE_LIST, PAGE_SETTINGS, PAGE_COUNT };
+const int TAB_COUNT = 6;
+const char* const PAGE_NAMES[PAGE_COUNT] = { "DEX", "STATS", "EVO", "FORMS", "ANATOMY", "MORE", "LIST", "SETTINGS" };
+const Icon* const PAGE_ICONS[PAGE_COUNT] = { &ICON_DEX, &ICON_STATS, &ICON_EVO, &ICON_FORMS, &ICON_BODY, &ICON_MORE,
+                                             &ICON_LIST, &ICON_GEAR };
 
 // Picture styles: what the button says, and the folders on the card
 struct ArtStyle {
@@ -72,7 +76,6 @@ int formIndex = 0;                // which of its forms, 0 is the normal one
 int page = PAGE_DEX;
 int subPage = 0;                  // DEX, EVO, FORMS, TRAINERS, ANIME: which screenful
 int moreView = MORE_SIZE;         // MORE: which small tab
-int style = 0;                    // which picture style, from STYLES
 bool shiny = false;
 
 int listTop = 0;                  // LIST: the first one showing
@@ -299,10 +302,15 @@ void drawTopScreen() {
 
 const Box BAR_PREVIOUS = { 3, 2, 30, 20 };
 const Box BAR_NEXT = { SCREEN_W - 33, 2, 30, 20 };
-const Box BAR_SHINY = { 188, 2, 32, 20 };
+const Box BAR_SETTINGS = { 37, 2, 42, 20 };
+const Box BAR_SHINY = { 83, 2, 42, 20 };
+const Box BAR_CRY = { 129, 2, 42, 20 };
+const Box BAR_LIST = { 175, 2, 44, 20 };
 
-Box styleBox(int i) {
-  return { 37 + i * 50, 2, 48, 20 };
+void drawBarButton(const Box& b, const Icon& icon, bool on, uint16_t color) {
+  uint16_t shown = on ? color : COLOR_DIM;
+  drawButton(b, "", shown, on);
+  drawIconIn(b, icon, 14, 14, shown);
 }
 
 void drawBar() {
@@ -310,17 +318,17 @@ void drawBar() {
   fillRect(0, BAR_H, SCREEN_W, 1, typeColor(0));
   drawArrow(BAR_PREVIOUS, false);
   drawArrow(BAR_NEXT, true);
-  for (int i = 0; i < STYLE_COUNT; i++) drawButton(styleBox(i), STYLES[i].label, i == style ? COLOR_ACCENT : COLOR_DIM, i == style);
-  uint16_t color = shiny ? COLOR_GOLD : COLOR_DIM;
-  drawButton(BAR_SHINY, "", color, shiny);
-  drawIconIn(BAR_SHINY, ICON_STAR, 13, 13, color);
+  drawBarButton(BAR_SETTINGS, ICON_GEAR, page == PAGE_SETTINGS, COLOR_ACCENT);
+  drawBarButton(BAR_SHINY, ICON_STAR, shiny, COLOR_GOLD);
+  drawBarButton(BAR_CRY, ICON_SPEAKER, false, COLOR_ACCENT);
+  drawBarButton(BAR_LIST, ICON_LIST, page == PAGE_LIST, COLOR_ACCENT);
 }
 
 void drawTabs() {
   fillRect(0, TABS_Y, SCREEN_W, SCREEN_H - TABS_Y, COLOR_SURFACE);
   fillRect(0, TABS_Y, SCREEN_W, 1, COLOR_LINE);
-  for (int i = 0; i < PAGE_COUNT; i++) {
-    int left = i * SCREEN_W / PAGE_COUNT, right = (i + 1) * SCREEN_W / PAGE_COUNT;
+  for (int i = 0; i < TAB_COUNT; i++) {
+    int left = i * SCREEN_W / TAB_COUNT, right = (i + 1) * SCREEN_W / TAB_COUNT;
     int center = (left + right) / 2;
     bool active = (i == page);
     if (active) {
@@ -369,14 +377,23 @@ void drawDexPage() {
   }
   drawRight(text, SCREEN_W - 8, PAGE_Y + 3, FONT_TINY, COLOR_DIM);
 
-  int count = pokemon.entries.count;
+  // Only the entries from the region in the settings (all of them if it has none)
+  int shown[48];
+  bool fellBack = false;
+  int count = entriesFor(pokemon, settings.region, shown, 48, &fellBack);
+  if (fellBack) {
+    char note[48];
+    snprintf(note, sizeof(note), "No %s entries. Showing all.", REGION_NAMES[settings.region]);
+    fillRect(0, PAGE_Y + 1, SCREEN_W, 15, COLOR_BG);       // instead of the category and size line
+    drawText(note, 8, PAGE_Y + 3, FONT_TINY, COLOR_GOLD);
+  }
   const int top = PAGE_Y + 17;
   drawBox(4, top, SCREEN_W - 8, (count > 1 ? PAGER_Y : TABS_Y) - top - 2, 5, COLOR_PANEL, COLOR_LINE);
   if (count == 0) {
     drawNothing("No entries");
     return;
   }
-  const DexEntry& entry = pokemon.entries[subPage];
+  const DexEntry& entry = pokemon.entries[shown[limit(subPage, 0, count - 1)]];
   int y = drawGames(entry.games, 10, top + 2, SCREEN_W - 20);
   fillRect(10, y, SCREEN_W - 20, 1, COLOR_LINE);
   // A few entries are very long, so those get smaller letters
@@ -789,9 +806,17 @@ void drawListPage() {
 // ===================== EVERYTHING TOGETHER =====================
 
 // How many screenfuls does this page have?
+// How many entries the DEX page shows, with the region in the settings
+int countEntries() {
+  int shown[48];
+  return entriesFor(pokemon, settings.region, shown, 48, nullptr);
+}
+
+#include "SettingsPage.h"                 // the settings page, drawn like the others
+
 int subPageCount() {
   int screens = 1;
-  if (page == PAGE_DEX) screens = pokemon.entries.count;
+  if (page == PAGE_DEX) screens = countEntries();
   else if (page == PAGE_EVO) screens = (pokemon.evolutions.count + EVOS_PER_PAGE - 1) / EVOS_PER_PAGE;
   else if (page == PAGE_FORMS) screens = (pokemon.forms.count + FORMS_PER_PAGE - 1) / FORMS_PER_PAGE;
   else if (page == PAGE_MORE && moreView == MORE_TRAINERS) screens = (pokemon.trainers.count + TRAINERS_PER_PAGE - 1) / TRAINERS_PER_PAGE;
@@ -806,7 +831,9 @@ void drawBottomScreen() {
   else if (page == PAGE_STATS) drawStatsPage();
   else if (page == PAGE_EVO) drawEvoPage();
   else if (page == PAGE_FORMS) drawFormsPage();
+  else if (page == PAGE_ANATOMY) drawNothing("ANATOMY");
   else if (page == PAGE_MORE) drawMorePage();
+  else if (page == PAGE_SETTINGS) drawSettingsPage();
   else drawListPage();
   drawBar();
   drawTabs();

@@ -123,6 +123,94 @@ TEST(oldCardStillWorks) {
   loadHabitats();
 }
 
+// ===================== SETTINGS =====================
+
+static void useSettingsFolder(const char* contents) {
+  system("mkdir -p out/settings && rm -f out/settings/settings.txt");
+  if (contents) {
+    FILE* f = fopen("out/settings/settings.txt", "wb");
+    fputs(contents, f);
+    fclose(f);
+  }
+  FOLDER = "out/settings";
+}
+
+TEST(settingsDefaults) {
+  useSettingsFolder(nullptr);
+  settings.region = 5;
+  loadSettings();
+  CHECK_EQ(settings.region, 0);
+  CHECK_EQ(settings.style, 0);
+  CHECK(settings.moving);
+  CHECK(settings.cries);
+  CHECK_EQ(settings.volume, 60);
+  CHECK(!settings.oldCries);
+  FOLDER = "data/pokeaday";
+}
+
+TEST(settingsRoundTrip) {
+  useSettingsFolder(nullptr);
+  settings = Settings();
+  settings.region = 10;
+  settings.style = 2;
+  settings.moving = false;
+  settings.cries = false;
+  settings.volume = 30;
+  settings.oldCries = true;
+  saveSettings();
+  settings = Settings();
+  loadSettings();
+  CHECK_EQ(settings.region, 10);
+  CHECK_EQ(settings.style, 2);
+  CHECK(!settings.moving);
+  CHECK(!settings.cries);
+  CHECK_EQ(settings.volume, 30);
+  CHECK(settings.oldCries);
+  FILE* f = fopen("out/settings/settings.txt", "rb");
+  char text[256] = { 0 };
+  if (f) {
+    fread(text, 1, sizeof(text) - 1, f);
+    fclose(f);
+  }
+  CHECK(strstr(text, "region=Paldea\n") != nullptr);
+  CHECK(strstr(text, "cryKind=gameboy\n") != nullptr);
+  FOLDER = "data/pokeaday";
+}
+
+TEST(settingsDamaged) {
+  useSettingsFolder("region=Narnia\nvolume=999\nstyle=\nwho=me\ncries=maybe\nsprites=still");
+  loadSettings();
+  CHECK_EQ(settings.region, 0);
+  CHECK_EQ(settings.volume, 60);
+  CHECK_EQ(settings.style, 0);
+  CHECK(settings.cries);
+  CHECK(!settings.moving);           // the last line has no newline, and still counts
+  FOLDER = "data/pokeaday";
+}
+
+TEST(regionSettingFiltersDex) {
+  settings = Settings();
+  FOLDER = "data/pokeaday";
+  loadIndex();
+  openPokemon(findInDex(1));
+  int all = subPageCount();
+  settings.region = 1;               // Kanto
+  int kanto = subPageCount();
+  CHECK(kanto > 0);
+  CHECK(kanto < all);
+  settings = Settings();
+}
+
+TEST(tabsAreWindowsTabs) {
+  CHECK_EQ(TAB_COUNT, 6);
+  CHECK_STR(PAGE_NAMES[PAGE_ANATOMY], "ANATOMY");
+  CHECK_EQ(PAGE_ANATOMY, 4);
+  CHECK_EQ(PAGE_MORE, 5);
+  openPage(PAGE_MORE);
+  openTab(page + 1);                 // R on the last tab goes round to DEX
+  CHECK_EQ(page, PAGE_DEX);
+}
+
 int main() {
   return runAll();
 }

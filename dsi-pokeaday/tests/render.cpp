@@ -3,7 +3,7 @@
 
     out/render <pokeaday folder> <out folder> <dex number> [what to do...]
 
-  What to do, in order:  page=N  sub=N  more=N  form=N  style=N  shiny
+  What to do, in order:  page=N  sub=N  more=N  form=N  style=N  shiny  region=N
   Example:  out/render data/pokeaday out 25 page=1      (Pikachu's STATS)
 */
 #include <stdlib.h>
@@ -60,6 +60,8 @@ int main(int argc, char** argv) {
     return 1;
   }
   loadSeen();
+  loadSettings();
+  loadHabitats();
   updateClock({ 2026, 12, 11 }, 12, 0, 0);
   int position = findInDex(atoi(argv[3]));
   if (position < 0) {
@@ -75,6 +77,7 @@ int main(int argc, char** argv) {
     else if (!strncmp(a, "form=", 5)) chooseForm(atoi(a + 5));
     else if (!strncmp(a, "style=", 6)) chooseStyle(atoi(a + 6));
     else if (!strcmp(a, "shiny")) toggleShiny();
+    else if (!strncmp(a, "region=", 7)) settings.region = atoi(a + 7);
     else printf("Don't know \"%s\"\n", a);
   }
   drawTopScreen();

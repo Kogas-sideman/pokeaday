@@ -21,7 +21,7 @@ enum Button {
 
 // Loads the current form's picture in the chosen style
 void loadCurrentPicture() {
-  const ArtStyle& s = STYLES[style];
+  const ArtStyle& s = STYLES[settings.style];
   loadPicture(picture, shiny ? s.shinyFolder : s.folder, pokemon.id, currentForm().key);
   topChanged = true;
   bottomChanged = true;                   // the buttons and the size chart change too
@@ -54,10 +54,15 @@ void goToRandom() {
 }
 
 void openPage(int newPage) {
-  page = (newPage + PAGE_COUNT) % PAGE_COUNT;
+  page = limit(newPage, 0, PAGE_COUNT - 1);
   subPage = 0;
   if (page == PAGE_LIST) setListTop(current - (trackerOpen ? current % TRACKER_COLUMNS : 1));
   bottomChanged = true;
+}
+
+// L and R: the next or previous tab, around in a circle. From LIST or SETTINGS they go to DEX.
+void openTab(int tab) {
+  openPage(page >= TAB_COUNT ? PAGE_DEX : (tab + TAB_COUNT) % TAB_COUNT);
 }
 
 void openMoreView(int view) {
@@ -72,8 +77,37 @@ void chooseForm(int index) {
 }
 
 void chooseStyle(int newStyle) {
-  style = newStyle % STYLE_COUNT;
+  settings.style = newStyle % STYLE_COUNT;
+  saveSettings();
   loadCurrentPicture();
+}
+
+// The cry of the Pokemon on screen (it comes with the cries, later)
+void playCurrentCry() {}
+
+// A tap on the settings page
+void tapOnSettings(int x, int y) {
+  int row, choice;
+  if (!settingsHit(x, y, &row, &choice)) return;
+  if (row == ROW_STYLE) {
+    chooseStyle(choice);                  // it saves too
+    return;
+  }
+  if (row == ROW_REGION) {
+    settings.region = choice;
+    subPage = 0;
+  } else if (row == ROW_SPRITES) {
+    settings.moving = (choice == 0);
+    topChanged = true;
+  } else if (row == ROW_CRIES) {
+    settings.cries = (choice == 0);
+  } else if (row == ROW_VOLUME) {
+    settings.volume = limit(settings.volume + (choice == 0 ? -10 : 10), 0, 100);
+  } else if (row == ROW_KIND) {
+    settings.oldCries = (choice == 1);
+  }
+  saveSettings();
+  bottomChanged = true;
 }
 
 void toggleShiny() {
@@ -164,13 +198,17 @@ void tapOnForms(int x, int y) {
 
 void handleTap(int x, int y, bool shinyDay) {
   if (y >= TABS_Y) {
-    int tapped = limit(x * PAGE_COUNT / SCREEN_W, 0, PAGE_COUNT - 1);
+    int tapped = limit(x * TAB_COUNT / SCREEN_W, 0, TAB_COUNT - 1);
     if (tapped != page) openPage(tapped);
   } else if (y <= BAR_H) {
     if (BAR_PREVIOUS.contains(x, y)) goToPokemon(current - 1);
     else if (BAR_NEXT.contains(x, y)) goToPokemon(current + 1);
     else if (BAR_SHINY.contains(x, y)) toggleShiny();
-    for (int i = 0; i < STYLE_COUNT; i++) if (styleBox(i).contains(x, y)) chooseStyle(i);
+    else if (BAR_CRY.contains(x, y)) playCurrentCry();
+    else if (BAR_SETTINGS.contains(x, y)) openPage(page == PAGE_SETTINGS ? PAGE_DEX : PAGE_SETTINGS);
+    else if (BAR_LIST.contains(x, y)) openPage(page == PAGE_LIST ? PAGE_DEX : PAGE_LIST);
+  } else if (page == PAGE_SETTINGS) {
+    tapOnSettings(x, y);
   } else if (page == PAGE_LIST) {
     tapOnList(x, y, shinyDay);
   } else if (page == PAGE_MORE && y < PAGE_Y + SUBTABS_H) {
@@ -194,12 +232,12 @@ void handleButton(Button button, bool shinyDay) {
     case PRESS_RIGHT:  goToPokemon(current + 1); break;
     case PRESS_UP:     turnPage(-1); break;
     case PRESS_DOWN:   turnPage(1); break;
-    case PRESS_L:      openPage(page - 1); break;
-    case PRESS_R:      openPage(page + 1); break;
+    case PRESS_L:      openTab(page - 1); break;
+    case PRESS_R:      openTab(page + 1); break;
     case PRESS_A:      if (page == PAGE_MORE) openMoreView((moreView + 1) % MORE_COUNT); else turnPage(1); break;
     case PRESS_B:      if (page != PAGE_DEX) openPage(PAGE_DEX); break;
     case PRESS_X:      toggleShiny(); break;
-    case PRESS_Y:      chooseStyle(style + 1); break;
+    case PRESS_Y:      chooseStyle(settings.style + 1); break;
     case PRESS_START:  goToToday(shinyDay); break;
     case PRESS_SELECT: goToRandom(); break;
   }
