@@ -69,6 +69,9 @@ const char* const MORE_NAMES[MORE_COUNT] = { "TRAINERS", "ANIME" };
 
 // ===================== WHAT'S ON SCREEN =====================
 
+// Set these when something changes, and main.cpp redraws that screen
+bool topChanged = true, bottomChanged = true;
+
 int current = 0;                  // position in dex (not the dex number)
 Pokemon pokemon;                  // full details of the one on screen
 int formIndex = 0;                // which of its forms, 0 is the normal one
@@ -252,7 +255,19 @@ void drawNameBar() {
   drawText(name, 7, NAME_Y + 2 + (26 - font.h) / 2, font, COLOR_TEXT);
 }
 
+// In HabitatPage.h, further down
+extern int habitat;
+void drawHabitatTop();
+void drawHabitatBottom();
+int habitatScreens();
+int livesInBiomes(int found[2]);
+void drawLivesIn(int bottom);
+
 void drawTopScreen() {
+  if (habitat >= 0) {
+    drawHabitatTop();
+    return;
+  }
   canvas = topCanvas;
   drawHeader();
   drawGlow(ART_Y, ART_H);
@@ -388,7 +403,13 @@ void drawDexPage() {
     drawText(note, 8, PAGE_Y + 3, FONT_TINY, COLOR_GOLD);
   }
   const int top = PAGE_Y + 17;
-  drawBox(4, top, SCREEN_W - 8, (count > 1 ? PAGER_Y : TABS_Y) - top - 2, 5, COLOR_PANEL, COLOR_LINE);
+  int bottom = count > 1 ? PAGER_Y : TABS_Y;
+  int found[2];
+  if (livesInBiomes(found) > 0) {       // LIVES IN goes under the entry
+    drawLivesIn(bottom - 1);
+    bottom -= 19;
+  }
+  drawBox(4, top, SCREEN_W - 8, bottom - top - 2, 5, COLOR_PANEL, COLOR_LINE);
   if (count == 0) {
     drawNothing("No entries");
     return;
@@ -397,7 +418,7 @@ void drawDexPage() {
   int y = drawGames(entry.games, 10, top + 2, SCREEN_W - 20);
   fillRect(10, y, SCREEN_W - 20, 1, COLOR_LINE);
   // A few entries are very long, so those get smaller letters
-  bool fits = y + 1 + countLines(entry.text, ENTRY_CHARS) * ENTRY_LINE_H <= PAGER_Y - 2;
+  bool fits = y + 1 + countLines(entry.text, ENTRY_CHARS) * ENTRY_LINE_H <= bottom - 4;
   if (fits) drawWrapped(entry.text, 9, y + 1, ENTRY_CHARS, FONT_BODY, ENTRY_LINE_H, COLOR_TEXT);
   else drawWrapped(entry.text, 9, y + 1, 39, FONT_TINY, 11, COLOR_TEXT);
   drawPager(subPage, count);
@@ -834,8 +855,10 @@ int countEntries() {
 
 #include "SettingsPage.h"                 // the settings page, drawn like the others
 #include "AnatomyPage.h"                  // the ANATOMY tab
+#include "HabitatPage.h"                  // a habitat, opened from LIVES IN
 
 int subPageCount() {
+  if (habitat >= 0) return habitatScreens();
   int screens = 1;
   if (page == PAGE_DEX) screens = countEntries();
   else if (page == PAGE_EVO) screens = (pokemon.evolutions.count + EVOS_PER_PAGE - 1) / EVOS_PER_PAGE;
@@ -847,6 +870,10 @@ int subPageCount() {
 }
 
 void drawBottomScreen() {
+  if (habitat >= 0) {
+    drawHabitatBottom();
+    return;
+  }
   canvas = bottomCanvas;
   fillRect(0, 0, SCREEN_W, SCREEN_H, COLOR_BG);
   if (page == PAGE_DEX) drawDexPage();

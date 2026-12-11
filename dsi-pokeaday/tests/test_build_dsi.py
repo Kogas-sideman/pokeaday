@@ -1,5 +1,6 @@
 """Tests for build_dsi.py. From the repo's top folder:  python -m unittest discover dsi-pokeaday/tests"""
 
+import struct
 import sys
 import tempfile
 import unittest
@@ -58,6 +59,24 @@ class CardText(unittest.TestCase):
 
     def test_old_letters(self):
         self.assertEqual(build_dsi.encode("é"), bytes([128]))
+
+
+class Scenes(unittest.TestCase):
+    def test_scene_pack(self):
+        dex, habitats = build_dsi.load_windows_data()
+        items = build_dsi.make_scenes(habitats)
+        self.assertEqual(sorted(items), list(range(17)))
+        for content in items.values():
+            width, height = struct.unpack("<2H", content[:4])
+            self.assertEqual((width, height), (256, 144))
+            self.assertEqual(len(content), 4 + 256 * 144 * 2)
+            pixels = struct.unpack("<8H", content[4:20])
+            self.assertTrue(all(p & 0x8000 for p in pixels))      # every pixel is shown
+
+    def test_every_biome_has_a_scene(self):
+        dex, habitats = build_dsi.load_windows_data()
+        for biome in habitats["biomes"]:
+            self.assertTrue((build_dsi.SCENES / f"{biome['id']}.png").exists(), biome["id"])
 
 
 class NoNetwork(unittest.TestCase):

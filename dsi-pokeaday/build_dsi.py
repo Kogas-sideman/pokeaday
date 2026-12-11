@@ -33,6 +33,7 @@ from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 WINDOWS_DATA = HERE.parent / "windows" / "resources"
+SCENES = HERE / "scenes"                 # the habitat pictures, painted by make_scenes_dsi.py
 sys.path.insert(0, str(HERE.parent / "esp32-pokedex"))
 import build_dex  # noqa: E402  (has to come after the line above)
 
@@ -102,6 +103,26 @@ def make_pictures(form):
         if style == "art":
             result["mini"] = to_dsi_format(build_dex.fit_picture(downloaded[url], MINI_SIZE, False))
     return result
+
+
+def to_screen_colors(picture):
+    """
+    An RGB picture -> the DSi's own colors, 2 bytes a pixel, after "width, height".
+    Neighbouring pixels are nudged by different amounts, so smooth skies don't get stripes.
+    """
+    nudge = np.array([[0, 4, 1, 5], [6, 2, 7, 3], [1, 5, 0, 4], [7, 3, 6, 2]], np.int32)
+    pixels = np.asarray(picture.convert("RGB")).astype(np.int32)
+    h, w = pixels.shape[:2]
+    pixels = np.minimum(255, pixels + np.tile(nudge, (h // 4 + 1, w // 4 + 1))[:h, :w, None])
+    five = pixels >> 3
+    colors = (0x8000 | five[..., 0] | five[..., 1] << 5 | five[..., 2] << 10).astype("<u2")
+    return struct.pack("<2H", w, h) + colors.tobytes()
+
+
+def make_scenes(habitats):
+    """The habitat scenes, in the biomes' order: {biome number: picture}"""
+    return {i: to_screen_colors(Image.open(SCENES / f"{biome['id']}.png"))
+            for i, biome in enumerate(habitats["biomes"])}
 
 
 # ===================== TEXT =====================
@@ -295,6 +316,7 @@ def main():
     index = b"".join(path.read_bytes() for path in sorted((root.parent / "progress").glob("*.csv")))
     build_dex.save(root / "index.csv", index)
     build_dex.save(root / "habitats.txt", make_habitats(habitats, dex))
+    write_pack(pack_path(root, "scenes", 0), make_scenes(habitats))
     count = index.count(b"\n")
     print(f"\n{count} Pokemon ready in {root}")
     if failed:

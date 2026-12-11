@@ -297,6 +297,102 @@ TEST(moreHasTwoTabs) {
   CHECK_EQ(subPageCount(), 3);              // the size chart, then three facts at a time
 }
 
+// ===================== HABITATS =====================
+
+static void openOnCard(int id) {
+  FOLDER = "data/pokeaday";
+  loadIndex();
+  loadHabitats();
+  openPokemon(findInDex(id));
+}
+
+TEST(habitatCounts) {
+  openOnCard(1);
+  int zero = findBiome("area-zero");
+  openHabitat(zero);
+  CHECK_EQ(habitat, zero);
+  int seenHere = 0;
+  for (int i = 0; i < biomes[zero].count; i++) seenHere += wasSeen(biomes[zero].members[i].id);
+  CHECK_EQ(habitatSeen(zero), seenHere);
+  CHECK_EQ(biomes[zero].count, 20);
+  closeHabitat();
+  CHECK_EQ(habitat, -1);
+}
+
+TEST(habitatPaging) {
+  openOnCard(1);
+  int grass = findBiome("grassland");
+  openHabitat(grass);
+  int screens = (biomes[grass].count + HABITAT_PER_SCREEN - 1) / HABITAT_PER_SCREEN;
+  CHECK(screens > 10);
+  CHECK_EQ(subPageCount(), screens);
+  turnPage(-1);                              // from the first screenful back to the last
+  CHECK_EQ(habitatScreen, screens - 1);
+  turnPage(1);
+  CHECK_EQ(habitatScreen, 0);
+  closeHabitat();
+}
+
+TEST(habitatCursorMoves) {
+  openOnCard(1);
+  openHabitat(findBiome("grassland"));
+  CHECK_EQ(habitatCursor, 0);
+  moveHabitatCursor(1, 0);
+  CHECK_EQ(habitatCursor, 1);
+  moveHabitatCursor(0, 1);                   // down a row: 5 along
+  CHECK_EQ(habitatCursor, 6);
+  moveHabitatCursor(0, 1);                   // off the bottom: the next screenful
+  CHECK_EQ(habitatScreen, 1);
+  CHECK_EQ(habitatCursor, HABITAT_PER_SCREEN + 1);
+  closeHabitat();
+}
+
+TEST(habitatOpensForm) {
+  openOnCard(1);
+  int found = -1, member = -1;
+  for (int b = 0; b < biomeCount && found < 0; b++)
+    for (int i = 0; i < biomes[b].count; i++)
+      if (biomes[b].members[i].key == 10103) { found = b; member = i; break; }
+  CHECK(found >= 0);
+  openHabitat(found);
+  chooseMember(member);
+  CHECK_EQ(habitat, -1);
+  CHECK_EQ(pokemon.id, 37);
+  CHECK_EQ(currentForm().key, 10103);
+}
+
+TEST(memberNotOnCardDoesNothing) {
+  openOnCard(1);
+  int grass = findBiome("grassland");
+  openHabitat(grass);
+  int missing = -1;
+  for (int i = 0; i < biomes[grass].count; i++)
+    if (findInDex(biomes[grass].members[i].id) < 0) { missing = i; break; }
+  CHECK(missing >= 0);                       // the test card has only a few Pokemon
+  chooseMember(missing);
+  CHECK_EQ(habitat, grass);                  // still open
+  closeHabitat();
+}
+
+TEST(livesInChips) {
+  openOnCard(984);
+  int found[2];
+  CHECK_EQ(livesInBiomes(found), 1);
+  CHECK_STR(biomes[found[0]].name, "Area Zero");
+  openOnCard(1);
+  CHECK_EQ(livesInBiomes(found), 2);         // Bulbasaur: grassland and forest
+}
+
+TEST(noHabitatsFile) {
+  openOnCard(984);
+  biomeCount = 0;                            // like an old card
+  int found[2];
+  CHECK_EQ(livesInBiomes(found), 0);
+  openHabitat(0);
+  CHECK_EQ(habitat, -1);                     // nothing to open
+  loadHabitats();
+}
+
 int main() {
   return runAll();
 }

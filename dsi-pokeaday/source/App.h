@@ -7,8 +7,6 @@
 
 #include "Pages.h"
 
-// Set these when something changes, and main.cpp redraws that screen
-bool topChanged = true, bottomChanged = true;
 
 // The buttons we use. main.cpp turns the DSi's own button numbers into these.
 enum Button {
@@ -38,6 +36,8 @@ void goToPokemon(int position) {
 // From the list: go there and show its entry
 void openPokemon(int position) {
   page = PAGE_DEX;
+  habitat = -1;                           // a habitat closes when you go to a Pokemon
+  pickingBiome = false;
   goToPokemon(position);
 }
 
@@ -123,6 +123,10 @@ void toggleTracker() {
 
 // Goes to the next or previous screenful, around in a circle. The list stops at the ends instead.
 void turnPage(int direction) {
+  if (habitat >= 0) {
+    turnHabitatScreen(direction);
+    return;
+  }
   if (page == PAGE_LIST) {
     setListTop(listTop + direction * listPageSize());
   } else {
@@ -131,6 +135,18 @@ void turnPage(int direction) {
     subPage = (subPage + direction + count) % count;
   }
   bottomChanged = true;
+}
+
+// From a habitat: go to one of its Pokemon, in the right form. Nothing happens if it isn't on the card.
+void chooseMember(int index) {
+  if (habitat < 0 || index < 0 || index >= biomes[habitat].count) return;
+  const Member m = biomes[habitat].members[index];
+  int position = findInDex(m.id);
+  if (position < 0) return;
+  openPokemon(position);
+  for (int i = 0; i < pokemon.forms.count; i++) {
+    if (pokemon.forms[i].key == m.key && i != formIndex) chooseForm(i);
+  }
 }
 
 // ===================== THE CLOCK =====================
@@ -176,6 +192,20 @@ void tapOnList(int x, int y, bool shinyDay) {
   }
 }
 
+// LIVES IN on the DEX page. Returns true if a habitat opened.
+bool tapOnLivesIn(int x, int y) {
+  int found[2];
+  int count = livesInBiomes(found);
+  int bottom = (countEntries() > 1 ? PAGER_Y : TABS_Y) - 1;      // the same place drawDexPage puts it
+  for (int i = 0; i < count; i++) {
+    if (livesInBox(i, bottom).contains(x, y)) {
+      openHabitat(found[i]);
+      return true;
+    }
+  }
+  return false;
+}
+
 void tapOnEvo(int x, int y) {
   for (int slot = 0; slot < EVOS_PER_PAGE; slot++) {
     int i = subPage * EVOS_PER_PAGE + slot;
@@ -196,7 +226,51 @@ void tapOnForms(int x, int y) {
   }
 }
 
+void tapOnHabitat(int x, int y) {
+  if (y >= TABS_Y) {                      // a tab: leave the habitat for it
+    closeHabitat();
+    openPage(limit(x * TAB_COUNT / SCREEN_W, 0, TAB_COUNT - 1));
+  } else if (y <= BAR_H) {
+    if (HABITAT_PREVIOUS.contains(x, y)) openHabitat((habitat - 1 + biomeCount) % biomeCount);
+    else if (HABITAT_NEXT.contains(x, y)) openHabitat((habitat + 1) % biomeCount);
+    else if (HABITAT_CLOSE.contains(x, y)) closeHabitat();
+    else if (HABITAT_NAME.contains(x, y)) {
+      pickingBiome = !pickingBiome;
+      bottomChanged = true;
+    }
+  } else if (pickingBiome) {
+    for (int i = 0; i < biomeCount; i++) if (biomeChoice(i).contains(x, y)) openHabitat(i);
+  } else if (y >= PAGER_Y - 2) {
+    turnPage(x < SCREEN_W / 2 ? -1 : 1);
+  } else {
+    for (int slot = 0; slot < HABITAT_PER_SCREEN; slot++) {
+      if (habitatCell(slot).contains(x, y)) chooseMember(habitatScreen * HABITAT_PER_SCREEN + slot);
+    }
+  }
+}
+
+// The buttons in a habitat
+void habitatButton(Button button, bool shinyDay) {
+  switch (button) {
+    case PRESS_LEFT:   moveHabitatCursor(-1, 0); break;
+    case PRESS_RIGHT:  moveHabitatCursor(1, 0); break;
+    case PRESS_UP:     moveHabitatCursor(0, -1); break;
+    case PRESS_DOWN:   moveHabitatCursor(0, 1); break;
+    case PRESS_L:      openHabitat((habitat - 1 + biomeCount) % biomeCount); break;
+    case PRESS_R:      openHabitat((habitat + 1) % biomeCount); break;
+    case PRESS_A:      if (!pickingBiome) chooseMember(habitatCursor); break;
+    case PRESS_B:      if (pickingBiome) { pickingBiome = false; bottomChanged = true; } else closeHabitat(); break;
+    case PRESS_START:  goToToday(shinyDay); break;
+    case PRESS_SELECT: goToRandom(); break;
+    default: break;
+  }
+}
+
 void handleTap(int x, int y, bool shinyDay) {
+  if (habitat >= 0) {
+    tapOnHabitat(x, y);
+    return;
+  }
   if (y >= TABS_Y) {
     int tapped = limit(x * TAB_COUNT / SCREEN_W, 0, TAB_COUNT - 1);
     if (tapped != page) openPage(tapped);
@@ -215,6 +289,8 @@ void handleTap(int x, int y, bool shinyDay) {
     openMoreView(limit(x * MORE_COUNT / SCREEN_W, 0, MORE_COUNT - 1));
   } else if (subPageCount() > 1 && y >= PAGER_Y - 2) {
     turnPage(x < SCREEN_W / 2 ? -1 : 1);
+  } else if (page == PAGE_DEX && y >= PAGE_Y + 17 && tapOnLivesIn(x, y)) {
+    // opened a habitat
   } else if (page == PAGE_DEX) {
     turnPage(x < SCREEN_W / 2 ? -1 : 1);              // anywhere on the entry works
   } else if (page == PAGE_EVO) {
@@ -227,6 +303,10 @@ void handleTap(int x, int y, bool shinyDay) {
 // ===================== BUTTONS =====================
 
 void handleButton(Button button, bool shinyDay) {
+  if (habitat >= 0) {
+    habitatButton(button, shinyDay);
+    return;
+  }
   switch (button) {
     case PRESS_LEFT:   goToPokemon(current - 1); break;
     case PRESS_RIGHT:  goToPokemon(current + 1); break;

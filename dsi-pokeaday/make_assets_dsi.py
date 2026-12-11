@@ -22,7 +22,7 @@ FONTS = [            # name, letter width in pixels, file
     ("FONT_MEDIUM", 8, "JetBrainsMono-ExtraBold.ttf"),
     ("FONT_LARGE", 11, "JetBrainsMono-ExtraBold.ttf"),
 ]
-USED_ICONS = ["DEX", "STATS", "EVO", "FORMS", "MORE", "LEFT", "RIGHT", "STAR", "PERSON"]
+USED_ICONS = ["DEX", "STATS", "EVO", "FORMS", "MORE", "LEFT", "RIGHT", "DOWN", "STAR", "PERSON"]
 
 HEADER = """/*
   Assets.h - the letters and icons. Made by make_assets_dsi.py, so don't edit it by hand.

@@ -3,7 +3,7 @@
 
     out/render <pokeaday folder> <out folder> <dex number> [what to do...]
 
-  What to do, in order:  page=N  sub=N  more=N  form=N  style=N  shiny  region=N
+  What to do, in order:  page=N  sub=N  more=N  form=N  style=N  shiny  region=N  habitat=id  pick  cursor=N
   Example:  out/render data/pokeaday out 25 page=1      (Pikachu's STATS)
 */
 #include <stdlib.h>
@@ -78,6 +78,9 @@ int main(int argc, char** argv) {
     else if (!strncmp(a, "style=", 6)) chooseStyle(atoi(a + 6));
     else if (!strcmp(a, "shiny")) toggleShiny();
     else if (!strncmp(a, "region=", 7)) settings.region = atoi(a + 7);
+    else if (!strncmp(a, "habitat=", 8)) openHabitat(findBiome(a + 8));
+    else if (!strcmp(a, "pick")) pickingBiome = true;
+    else if (!strncmp(a, "cursor=", 7)) moveHabitatCursor(atoi(a + 7), 0);
     else printf("Don't know \"%s\"\n", a);
   }
   drawTopScreen();
