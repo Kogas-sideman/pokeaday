@@ -466,6 +466,55 @@ TEST(volumeUsed) {
   FOLDER = "data/pokeaday";
 }
 
+// ===================== MOVING SPRITES =====================
+
+TEST(frameTiming) {
+  static const uint16_t steps[] = { 0, 100, 1, 100, 2, 200 };
+  Animation a;
+  a.steps = 3;
+  a.sequence = steps;
+  a.totalMs = 400;
+  CHECK_EQ(frameAt(a, 0), 0);
+  CHECK_EQ(frameAt(a, 150), 1);
+  CHECK_EQ(frameAt(a, 250), 2);
+  CHECK_EQ(frameAt(a, 450), 0);              // round again
+}
+
+// make data adds a red, green, blue 8 x 10 animation for #1 (see make_fixtures.py)
+TEST(animationDecodes) {
+  FOLDER = "data/pokeaday";
+  Animation a;
+  CHECK(loadAnimation(a, 1, 1, false));
+  CHECK_EQ(a.frames, 3);
+  CHECK_EQ(a.steps, 3);
+  CHECK_EQ(a.side, 10);
+  CHECK_EQ(a.totalMs, 400);
+  static uint8_t pixels[96 * 96];
+  CHECK(decodeFrame(a, 1, pixels));
+  int drawn = 0;
+  for (int i = 0; i < a.side * a.side; i++) drawn += pixels[i] != 0;
+  CHECK_EQ(drawn, 80);                        // the whole 8 x 10
+  CHECK_EQ(a.palette[pixels[10 * 9 + 5]], COLOR(0x00FF00));      // frame 1 is green
+  CHECK(!loadAnimation(a, 1, 1, true));       // no shiny one
+  CHECK_EQ(a.frames, 0);
+  freeAnimation(a);
+}
+
+TEST(noAnimFallsBack) {
+  openOnCard(1025);
+  settings.style = 1;                         // PIXEL
+  settings.moving = true;
+  loadCurrentPicture();
+  CHECK_EQ(animation.frames, 0);              // nothing moving for #1025: the still one
+  openOnCard(1);
+  loadCurrentPicture();
+  CHECK_EQ(animation.frames, 3);
+  settings.moving = false;
+  loadCurrentPicture();
+  CHECK_EQ(animation.frames, 0);
+  settings = Settings();
+}
+
 int main() {
   return runAll();
 }

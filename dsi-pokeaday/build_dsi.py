@@ -125,6 +125,121 @@ def make_scenes(habitats):
             for i, biome in enumerate(habitats["biomes"])}
 
 
+# ===================== MOVING SPRITES =====================
+
+ANIM_MAX = 96                    # animations are at most this big (they're drawn half as big again)
+
+
+def make_animation(gif_bytes):
+    """
+    A moving pixel sprite (a GIF) -> the DSi's own format. Pixel art has few colors, pixels that are
+    either there or not, lots of empty space and frames that repeat, so this keeps it small:
+
+        "ANI2", how many different frames, how many steps, size, 0              2 bytes each
+        256 colors (color 0 is "nothing")                                        2 bytes each
+        the steps: which frame, for how many milliseconds                        2 + 2 bytes each
+        where each frame starts, counted from "ANI2"                             4 bytes each
+        each frame, row by row: how many pieces, then for each piece how many
+        empty pixels before it, how many pixels it has, and their colors        1 byte each
+
+    The frames are cut down to the box the animation moves in, made square, with the feet at the bottom.
+    """
+    import io
+    from PIL import ImageSequence
+    gif = Image.open(io.BytesIO(gif_bytes))
+    frames, delays = [], []
+    for frame in ImageSequence.Iterator(gif):
+        frames.append(frame.convert("RGBA"))
+        delays.append(max(20, frame.info.get("duration") or 100))
+
+    boxes = [f.getchannel("A").point(lambda a: 255 if a >= 128 else 0).getbbox() for f in frames]
+    boxes = [b for b in boxes if b] or [(0, 0, 1, 1)]
+    left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    side = max(right - left, bottom - top)
+    squares = []
+    for f in frames:
+        square = Image.new("RGBA", (side, side))
+        square.paste(f.crop((left, top, right, bottom)), ((side - (right - left)) // 2, side - (bottom - top)))
+        if side > ANIM_MAX:
+            square = square.resize((ANIM_MAX, ANIM_MAX), Image.Resampling.NEAREST)
+        squares.append(np.asarray(square))
+    side = min(side, ANIM_MAX)
+
+    # One palette for every frame: color 0 means nothing's there
+    stack = np.stack(squares)
+    shown = stack[..., 3] >= 128
+    colors = stack[..., :3][shown]
+    if len(colors) == 0:
+        colors = np.zeros((1, 3), np.uint8)
+    unique_colors = np.unique(colors.reshape(-1, 3), axis=0)
+    if len(unique_colors) <= 255:
+        palette = unique_colors
+        lookup = {tuple(c): i + 1 for i, c in enumerate(palette)}
+        numbers = np.zeros(stack.shape[:3], np.uint8)
+        for (z, y, x) in zip(*np.nonzero(shown)):
+            numbers[z, y, x] = lookup[tuple(stack[z, y, x, :3])]
+    else:
+        strip = Image.fromarray(colors.reshape(1, -1, 3), "RGB").quantize(255, method=Image.Quantize.MEDIANCUT)
+        palette = np.array(strip.getpalette()[:255 * 3], np.uint8).reshape(-1, 3)
+        numbers = np.zeros(stack.shape[:3], np.uint8)
+        numbers[shown] = np.asarray(strip).reshape(-1) + 1
+    five = np.zeros((256, 3), np.uint16)
+    five[1:len(palette) + 1] = palette.astype(np.uint16) >> 3
+    palette_bytes = (0x8000 | five[:, 0] | five[:, 1] << 5 | five[:, 2] << 10).astype("<u2").tobytes()
+
+    # Each different frame once
+    unique, sequence = [], []
+    for z in range(len(numbers)):
+        key = numbers[z].tobytes()
+        if key not in unique:
+            unique.append(key)
+        sequence.append((unique.index(key), min(65535, delays[z])))
+
+    def encode(frame):
+        rows = np.frombuffer(frame, np.uint8).reshape(side, side)
+        out = bytearray()
+        for row in rows:
+            pieces, x = [], 0
+            while x < side:
+                start = x
+                while x < side and row[x] == 0:
+                    x += 1
+                skip = x - start
+                begin = x
+                while x < side and row[x] != 0:
+                    x += 1
+                if x > begin:
+                    pieces.append((skip, row[begin:x]))
+            out.append(len(pieces))
+            for skip, pixels in pieces:
+                out += bytes([skip, len(pixels)]) + pixels.tobytes()
+        return bytes(out)
+
+    encoded = [encode(f) for f in unique]
+    head = b"ANI2" + struct.pack("<4H", len(unique), len(sequence), side, 0) + palette_bytes
+    head += b"".join(struct.pack("<2H", f, d) for f, d in sequence)
+    start = len(head) + 4 * len(encoded)
+    offsets = []
+    for frame in encoded:
+        offsets.append(start)
+        start += len(frame)
+    return head + struct.pack(f"<{len(encoded)}I", *offsets) + b"".join(encoded)
+
+
+def make_animations(form):
+    """A form's moving sprites: {"anim": ..., "anim_s": ...}, for the ones it has"""
+    made = {}
+    sprites = read_dex_file()["sprites"]
+    for kind in ("anim", "anim_s"):
+        if kind in form["pictures"]:
+            try:
+                made[kind] = make_animation(build_dex.download(sprites + form["pictures"][kind]))
+            except FileNotFoundError:
+                pass
+    return made
+
+
 # ===================== CRIES =====================
 
 CRIES = "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/"
@@ -275,8 +390,8 @@ def pack_path(root, kind, group):
 def build_one(pokemon_id, text_only):
     dex, habitats = load_windows_data()
     data = dex[pokemon_id]
-    made = {} if text_only else {form["key"]: {**make_pictures(form), **make_cries(form["key"])}
-                                 for form in data["forms"]}
+    made = {} if text_only else {form["key"]: {**make_pictures(form), **make_cries(form["key"]),
+                                               **make_animations(form)} for form in data["forms"]}
     types = (data["forms"][0]["types"] + [""])[:2]
     index_line = encode(f"{pokemon_id},{data['name']},{types[0]},{types[1]}\n")
     return pokemon_id, make_text_for(pokemon_id, dex, habitats), index_line, made
@@ -292,7 +407,7 @@ def build_group(root, group, wanted, text_only, pool):
         return
 
     texts, index_lines = {}, {}
-    packs = {kind: {} for kind in STYLES + ["mini", "cries", "cries_old"]}
+    packs = {kind: {} for kind in STYLES + ["mini", "cries", "cries_old", "anim", "anim_s"]}
     run = pool.map if pool else map
     for pokemon_id, text, index_line, made in run(build_one, ids, [text_only] * len(ids)):
         texts[pokemon_id] = text

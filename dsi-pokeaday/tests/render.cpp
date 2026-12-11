@@ -3,13 +3,15 @@
 
     out/render <pokeaday folder> <out folder> <dex number> [what to do...]
 
-  What to do, in order:  page=N  sub=N  more=N  form=N  style=N  shiny  region=N  habitat=id  pick  cursor=N
+  What to do, in order:  page=N  sub=N  more=N  form=N  style=N  shiny  region=N  habitat=id  pick  cursor=N  time=ms
   Example:  out/render data/pokeaday out 25 page=1      (Pikachu's STATS)
 */
 #include <stdlib.h>
 #include <string.h>
 #include <zlib.h>
 #include "App.h"
+
+extern uint32_t fakeFrames;            // host_hardware.cpp: what frameCount() says
 
 // Writes a canvas as a PNG: a few small blocks, each with a length, a name and a checksum
 static void writeBlock(FILE* file, const char* name, const unsigned char* data, uint32_t size) {
@@ -79,6 +81,7 @@ int main(int argc, char** argv) {
     else if (!strcmp(a, "shiny")) toggleShiny();
     else if (!strncmp(a, "region=", 7)) settings.region = atoi(a + 7);
     else if (!strncmp(a, "habitat=", 8)) openHabitat(findBiome(a + 8));
+    else if (!strncmp(a, "time=", 5)) fakeFrames = (uint32_t)atoi(a + 5) * 3 / 50;      // in milliseconds
     else if (!strcmp(a, "pick")) pickingBiome = true;
     else if (!strncmp(a, "cursor=", 7)) moveHabitatCursor(atoi(a + 7), 0);
     else printf("Don't know \"%s\"\n", a);

@@ -118,6 +118,44 @@ class Cries(unittest.TestCase):
         self.assertTrue(asked[1].endswith("/cries/pokemon/legacy/25.ogg"))
 
 
+class MovingSprites(unittest.TestCase):
+    @staticmethod
+    def gif(frames, delays):
+        import io
+        from PIL import Image
+        pictures = []
+        for color in frames:
+            picture = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+            for x in range(4, 12):
+                for y in range(6, 16):
+                    picture.putpixel((x, y), color)
+            pictures.append(picture)
+        out = io.BytesIO()
+        pictures[0].save(out, "GIF", save_all=True, append_images=pictures[1:], duration=delays, loop=0,
+                         disposal=2, transparency=0)
+        return out.getvalue()
+
+    def test_anim_pack(self):
+        red, green, blue = (255, 0, 0, 255), (0, 255, 0, 255), (0, 0, 255, 255)
+        made = build_dsi.make_animation(self.gif([red, green, blue, green], [100, 100, 200, 100]))
+        self.assertEqual(made[:4], b"ANI2")
+        unique, steps, side = struct.unpack("<3H", made[4:10])
+        self.assertEqual(unique, 3)                       # the second green is the same frame again
+        self.assertEqual(steps, 4)
+        self.assertEqual(side, 10)                        # cropped to the 8 x 10 that's drawn
+        sequence = struct.unpack("<8H", made[12 + 512:12 + 512 + 16])
+        self.assertEqual(sequence, (0, 100, 1, 100, 2, 200, 1, 100))
+
+    def test_big_animation_shrinks(self):
+        import io
+        from PIL import Image
+        big = Image.new("RGBA", (150, 150), (255, 0, 0, 255))
+        out = io.BytesIO()
+        big.save(out, "GIF", save_all=True, append_images=[big], duration=[100, 100])
+        made = build_dsi.make_animation(out.getvalue())
+        self.assertEqual(struct.unpack("<H", made[8:10])[0], 96)
+
+
 class NoNetwork(unittest.TestCase):
     def test_text_needs_no_network(self):
         def refuse(*args, **kwargs):

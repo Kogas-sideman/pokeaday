@@ -22,6 +22,8 @@ enum Button {
 void loadCurrentPicture() {
   const ArtStyle& s = STYLES[settings.style];
   loadPicture(picture, shiny ? s.shinyFolder : s.folder, pokemon.id, currentForm().key);
+  if (settings.style == 1 && settings.moving) loadAnimation(animation, pokemon.id, currentForm().key, shiny);
+  else freeAnimation(animation);
   topChanged = true;
   bottomChanged = true;                   // the buttons and the size chart change too
 }
@@ -98,7 +100,8 @@ void tapOnSettings(int x, int y) {
     subPage = 0;
   } else if (row == ROW_SPRITES) {
     settings.moving = (choice == 0);
-    topChanged = true;
+    saveSettings();
+    loadCurrentPicture();
   } else if (row == ROW_CRIES) {
     settings.cries = (choice == 0);
   } else if (row == ROW_VOLUME) {
@@ -146,6 +149,17 @@ void chooseMember(int index) {
   openPokemon(position);
   for (int i = 0; i < pokemon.forms.count; i++) {
     if (pokemon.forms[i].key == m.key && i != formIndex) chooseForm(i);
+  }
+}
+
+// Call this every frame: when a moving sprite gets to its next picture, the top screen is redrawn
+void animationTick() {
+  static int lastFrame = -1;
+  if (animation.frames < 2 || habitat >= 0) return;
+  int frame = frameAt(animation, frameCount() * 50 / 3);
+  if (frame != lastFrame) {
+    lastFrame = frame;
+    topChanged = true;
   }
 }
 

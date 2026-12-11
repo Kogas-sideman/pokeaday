@@ -135,6 +135,7 @@ int main() {
     int lastSeconds = secondsLeft;
     readClock();                          // the first time, this also opens today's Pokemon
     checkInput();
+    animationTick();
 
     if (topChanged) drawTopScreen();
     if (bottomChanged) drawBottomScreen();

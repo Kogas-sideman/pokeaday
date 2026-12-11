@@ -17,6 +17,8 @@
 #include "Habitats.h"
 #include "Regions.h"
 #include "Settings.h"
+#include "Animation.h"
+#include "Hardware.h"
 #include "Draw.h"
 
 // ===================== LAYOUT AND COLORS =====================
@@ -273,7 +275,19 @@ void drawTopScreen() {
   drawGlow(ART_Y, ART_H);
   drawScanner(ART_Y, ART_H);
 
-  if (picture.size) {
+  if (animation.frames > 0) {
+    // A moving pixel sprite, half as big again, standing near the bottom
+    int size = smaller(ART_H - 8, animation.side * 3 / 2);
+    int x = (SCREEN_W - size) / 2, y = ART_Y + ART_H - size - 10;
+    for (int dy = -5; dy <= 5; dy++) {
+      int half = size * 3 / 10;
+      for (int dx = -half; dx <= half; dx++) {
+        int away = dx * dx * 256 / (half * half) + dy * dy * 256 / 25;
+        if (away < 256) drawPixel(SCREEN_W / 2 + dx, y + size - 3 + dy, COLOR_BLACK, (256 - away) * 22 / 256);
+      }
+    }
+    drawAnimation(animation, frameAt(animation, frameCount() * 50 / 3), x, y, size);      // 60 frames is 1000 ms
+  } else if (picture.size) {
     // A soft shadow on the floor
     const int x = (SCREEN_W - picture.size) / 2, y = ART_Y + (ART_H - picture.size) / 2;
     int middle = x + (picture.left + picture.right) / 2;

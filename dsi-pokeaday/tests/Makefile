@@ -33,5 +33,6 @@ fulldata/pokeaday/index.csv: ../build_dsi.py ../../windows/resources/dex.json ..
 
 data:
 	python3 ../build_dsi.py --text --ids $(DATA_IDS) --out data
+	python3 make_fixtures.py data/pokeaday
 
 .PHONY: all test render data audit
