@@ -16,7 +16,8 @@ bool playCry(int speciesId, int formKey) {
   struct Choice { const char* kind; int key; };
   Choice choices[4];
   int count = 0;
-  for (int key : { formKey, speciesId }) {
+  const int keys[2] = { formKey, speciesId };
+  for (int key : keys) {
     if (key <= 0 || (count > 0 && key == formKey && key == speciesId)) continue;
     if (settings.oldCries) choices[count++] = { "cries_old", key };
     choices[count++] = { "cries", key };
