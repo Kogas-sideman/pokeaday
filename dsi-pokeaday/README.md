@@ -57,12 +57,17 @@ Good first changes: the colors at the top of `Pages.h`, or what a button does at
 
 ## Changing the Pokémon files
 
-    python -m pip install requests pillow numpy
-    python build_dsi.py                 (everything; skips what's already done)
-    python build_dsi.py --text          (only the text: quick, after editing the trainers)
+The facts come from the Windows version's `windows/resources/dex.json` and `habitats.json`, so the DSi
+always knows the same things. Only the pictures are downloaded.
 
-Then copy what's in `sd_card/pokeaday` over the folder on the card. To add a trainer, edit
-`../esp32-pokedex/extras/trainers.txt`, run the `--text` one, and copy `text` and `index.csv`.
+    python -m pip install requests pillow numpy soundfile
+    python build_dsi.py                 (everything; skips what's already done)
+    python build_dsi.py --text          (only the text: quick, and needs no internet)
+    python build_dsi.py --ids 1,25,150  (only these Pokémon)
+
+Then copy what's in `sd_card/pokeaday` over the folder on the card. To change a Pokémon's facts,
+change the Windows data (see `../windows/tools`), then run the `--text` one and copy `text`,
+`index.csv` and `habitats.txt`.
 
 ## Credits
 

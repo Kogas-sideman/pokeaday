@@ -1,12 +1,14 @@
 """
 build_dsi.py - builds the SD card files for Poke-A-Day on the DSi.
 
-It downloads the same data and art as the ESP32 version (it even uses its code, from
-../esp32-pokedex/build_dex.py), then shrinks everything to fit the DSi's 256 x 192 screens.
+The facts come from the Windows version's files (../windows/resources/dex.json and habitats.json),
+so both show exactly the same. Only the pictures are downloaded, from PokeAPI's sprites on GitHub
+(using ../esp32-pokedex/build_dex.py), then shrunk to fit the DSi's 256 x 192 screens.
 
     python build_dsi.py                    all 1025 Pokemon, with their forms
     python build_dsi.py --last 151         only the first 151
-    python build_dsi.py --text             only redo the text (quick, after editing extras/)
+    python build_dsi.py --ids 1,25,150     only these
+    python build_dsi.py --text             only redo the text (quick, needs no internet)
 
 Then copy the "pokeaday" folder from sd_card to the top level of the DSi's SD card.
 You can stop it at any time (Ctrl+C) and run it again: finished groups are skipped.
@@ -19,6 +21,8 @@ All numbers are 4 bytes, low byte first.
 """
 
 import argparse
+import functools
+import json
 import struct
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -28,6 +32,7 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
+WINDOWS_DATA = HERE.parent / "windows" / "resources"
 sys.path.insert(0, str(HERE.parent / "esp32-pokedex"))
 import build_dex  # noqa: E402  (has to come after the line above)
 
@@ -82,13 +87,14 @@ def to_dsi_format(picture):
             + (flat[0::2] | flat[1::2] << 4).tobytes())
 
 
-def make_pictures(sprites):
+def make_pictures(form):
     """Downloads one form's pictures. Returns {"art": bytes, ..., "mini": bytes}"""
     downloaded, result = {}, {}
+    sprites = read_dex_file()["sprites"]          # where the pictures are on the internet
     for style in STYLES:
-        url = build_dex.find_image_url(sprites, style)
-        if url is None:
-            raise ValueError("no picture available")
+        if style not in form["pictures"]:
+            raise ValueError(f"no {style} picture for {form['key']}")
+        url = sprites + form["pictures"][style]
         if url not in downloaded:
             downloaded[url] = build_dex.download(url)
         is_pixel_art = "/home/" not in url and "/official-artwork/" not in url
@@ -105,10 +111,30 @@ def encode(text):
     return bytes(LETTERS.get(c, ord(c) if ord(c) < 127 else ord("?")) for c in text)
 
 
-def make_text(data):
+# The Windows version's data, read once
+@functools.lru_cache(maxsize=None)
+def read_dex_file():
+    return json.loads((WINDOWS_DATA / "dex.json").read_text(encoding="utf-8"))
+
+
+@functools.lru_cache(maxsize=None)
+def load_windows_data():
+    """Returns ({dex number: Pokemon}, habitats)"""
+    habitats = json.loads((WINDOWS_DATA / "habitats.json").read_text(encoding="utf-8"))
+    return {p["id"]: p for p in read_dex_file()["pokemon"]}, habitats
+
+
+def make_text(data, lives_in, form_biomes):
     """
     One Pokemon's details as lines. The first letter says what the line is, and tabs separate
     the parts, so the DSi can read it with hardly any code.
+
+        N  name, category, Legendary/Mythical      E  the games, the entry
+        V  evolution: number, from, name, how       F  a form: key, label, types, size, stats, abilities
+        D  anime debut: form, where, title          R  trainer: name, role, region, Game or Anime
+        A  anatomy: shape, color, egg groups, egg cycles, female (in eighths, -1 none), growth,
+           catch rate, baby (1 or 0)
+        L  the biomes it lives in                    H  a form that lives somewhere else: key, biomes
     """
     def line(*parts):
         return "\t".join(str(part).replace("\t", " ").replace("\n", " ") for part in parts)
@@ -126,38 +152,51 @@ def make_text(data):
     for f in data["forms"]:
         lines.append(line("F", f["key"], f["label"], ",".join(f["types"]),
                           round(f["height_m"] * 10), round(f["weight_kg"] * 10),
-                          *(f["stats"].get(stat, 0) for stat in ("hp", "atk", "def", "spa", "spd", "spe")),
-                          ",".join(f["abilities"])))
+                          *(list(f["stats"]) + [0] * 6)[:6], ",".join(f["abilities"])))
     for d in data["debuts"]:
         lines.append(line("D", d.get("form", ""), d["where"], d["title"]))
     for t in data["trainers"]:
-        lines.append(line("R", t["name"], t["role"]))
+        lines.append(line("R", t["name"], t["role"], t.get("region", ""), t.get("source", "")))
+    body = data.get("anatomy")
+    if body:
+        def value(key):
+            return "" if body.get(key) is None else body[key]
+        lines.append(line("A", value("shape"), value("color"), ",".join(body.get("eggGroups") or []),
+                          value("eggCycles"), value("female"), value("growth"), value("catchRate"),
+                          1 if body.get("baby") else 0))
+    if lives_in:
+        lines.append(line("L", ",".join(lives_in)))
+    for key, biomes in form_biomes.items():
+        lines.append(line("H", key, ",".join(biomes)))
     return encode("\n".join(lines) + "\n")
 
 
-def describe(pokemon_id):
-    """All the facts about one Pokemon, plus where each form's pictures are"""
-    species = build_dex.get_json(f"/api/v2/pokemon-species/{pokemon_id}/")
-    forms = build_dex.list_forms(species)
-    evolutions = []
-    if species.get("evolution_chain"):
-        chain = build_dex.get_json(species["evolution_chain"]["url"])["chain"]
-        evolutions = build_dex.build_evolutions(chain)
-    debuts, form_debuts, trainers = build_dex.read_extras()
-    name = build_dex.english(species["names"], "name")
-    data = {
-        "name": name,
-        "genus": build_dex.english(species["genera"], "genus"),
-        "rank": "Mythical" if species["is_mythical"] else "Legendary" if species["is_legendary"] else "",
-        "entries": [{"game": e["version"]["name"], "text": build_dex.clean_text(e["flavor_text"])}
-                    for e in species["flavor_text_entries"] if e["language"]["name"] == "en"],
-        "evolutions": evolutions,
-        "debuts": debuts.get(pokemon_id, []) +
-                  [{"form": label, **where} for label, where in form_debuts.get(pokemon_id, [])],
-        "trainers": trainers.get(name, []),
-        "forms": [form for form, sprites in forms],
-    }
-    return data, [(form["key"], sprites) for form, sprites in forms]
+def make_text_for(pokemon_id, dex, habitats):
+    """make_text for one dex number, with its biomes and its forms' own biomes"""
+    data = dex[pokemon_id]
+    forms = habitats["forms"]
+    form_biomes = {f["key"]: forms[str(f["key"])] for f in data["forms"][1:] if str(f["key"]) in forms}
+    return make_text(data, habitats["pokemon"].get(str(pokemon_id), []), form_biomes)
+
+
+def make_habitats(habitats, dex):
+    """
+    habitats.txt: one line per biome, "B", its id, its name, then who lives there: a dex number, or
+    number:form key for a form that lives there on its own (37:10103 is Alolan Vulpix). In dex order,
+    like the Windows version.
+    """
+    lines = []
+    for biome in habitats["biomes"]:
+        members = []
+        for pokemon_id in sorted(dex):
+            forms = dex[pokemon_id]["forms"]
+            if biome["id"] in habitats["pokemon"].get(str(pokemon_id), []):
+                members.append(str(pokemon_id))
+            for form in forms[1:]:
+                if biome["id"] in habitats["forms"].get(str(form["key"]), []):
+                    members.append(f"{pokemon_id}:{form['key']}")
+        lines.append("\t".join(["B", biome["id"], biome["name"], ",".join(members)]))
+    return encode("\n".join(lines) + "\n")
 
 
 # ===================== FILES =====================
@@ -180,16 +219,17 @@ def pack_path(root, kind, group):
 
 
 def build_one(pokemon_id, text_only):
-    data, pictures = describe(pokemon_id)
-    made = {} if text_only else {key: make_pictures(sprites) for key, sprites in pictures}
+    dex, habitats = load_windows_data()
+    data = dex[pokemon_id]
+    made = {} if text_only else {form["key"]: make_pictures(form) for form in data["forms"]}
     types = (data["forms"][0]["types"] + [""])[:2]
     index_line = encode(f"{pokemon_id},{data['name']},{types[0]},{types[1]}\n")
-    return pokemon_id, make_text(data), index_line, made
+    return pokemon_id, make_text_for(pokemon_id, dex, habitats), index_line, made
 
 
-def build_group(root, group, first, last, text_only, pool):
-    """Builds the packs for up to 100 Pokemon"""
-    ids = [i for i in range(group * GROUP, (group + 1) * GROUP) if first <= i <= last]
+def build_group(root, group, wanted, text_only, pool):
+    """Builds the packs for up to 100 Pokemon (the wanted ones in this group)"""
+    ids = [i for i in range(group * GROUP, (group + 1) * GROUP) if i in wanted]
     done_file = root.parent / "progress" / f"{group:02d}.txt"
     done_mark = f"{ids[0]}-{ids[-1]}"
     if not text_only and done_file.exists() and done_file.read_text() == done_mark:
@@ -198,7 +238,8 @@ def build_group(root, group, first, last, text_only, pool):
 
     texts, index_lines = {}, {}
     packs = {kind: {} for kind in STYLES + ["mini"]}
-    for pokemon_id, text, index_line, made in pool.map(build_one, ids, [text_only] * len(ids)):
+    run = pool.map if pool else map
+    for pokemon_id, text, index_line, made in run(build_one, ids, [text_only] * len(ids)):
         texts[pokemon_id] = text
         index_lines[pokemon_id] = index_line
         for key, pictures in made.items():
@@ -216,26 +257,44 @@ def build_group(root, group, first, last, text_only, pool):
 def main():
     parser = argparse.ArgumentParser(description="Build the SD card files for Poke-A-Day on the DSi.")
     parser.add_argument("--first", type=int, default=1)
-    parser.add_argument("--last", type=int, default=build_dex.LAST_POKEMON)
+    parser.add_argument("--last", type=int, default=0, help="(default: the last one)")
+    parser.add_argument("--ids", help="only these dex numbers, like 1,25,150")
     parser.add_argument("--out", type=Path, default=HERE / "sd_card")
     parser.add_argument("--jobs", type=int, default=8, help="how many to build at once")
     parser.add_argument("--text", action="store_true", help="only redo the text, not the pictures")
     args = parser.parse_args()
-    if not 1 <= args.first <= args.last <= build_dex.LAST_POKEMON:
-        parser.error(f"use numbers from 1 to {build_dex.LAST_POKEMON}, with --first no bigger than --last")
+    dex, habitats = load_windows_data()
+    last_pokemon = max(dex)
+    if args.ids:
+        try:
+            wanted = {int(n) for n in args.ids.split(",")}
+        except ValueError:
+            parser.error("--ids takes dex numbers separated by commas, like 1,25,150")
+    else:
+        last = args.last or last_pokemon
+        if not 1 <= args.first <= last <= last_pokemon:
+            parser.error(f"use numbers from 1 to {last_pokemon}, with --first no bigger than --last")
+        wanted = set(range(args.first, last + 1))
+    if not wanted <= set(dex):
+        parser.error(f"these aren't in the Windows data: {sorted(wanted - set(dex))}")
 
     root = args.out.resolve() / "pokeaday"
     failed = []
-    with ProcessPoolExecutor(args.jobs) as pool:
-        for group in range(args.first // GROUP, args.last // GROUP + 1):
+    pool = ProcessPoolExecutor(args.jobs) if args.jobs > 1 else None
+    try:
+        for group in sorted({i // GROUP for i in wanted}):
             try:
-                build_group(root, group, args.first, args.last, args.text, pool)
+                build_group(root, group, wanted, args.text, pool)
             except (build_dex.requests.RequestException, OSError, ValueError, KeyError) as error:
                 failed.append(group)
                 print(f"Group {group} FAILED: {error!r}", flush=True)
+    finally:
+        if pool:
+            pool.shutdown()
 
     index = b"".join(path.read_bytes() for path in sorted((root.parent / "progress").glob("*.csv")))
     build_dex.save(root / "index.csv", index)
+    build_dex.save(root / "habitats.txt", make_habitats(habitats, dex))
     count = index.count(b"\n")
     print(f"\n{count} Pokemon ready in {root}")
     if failed:

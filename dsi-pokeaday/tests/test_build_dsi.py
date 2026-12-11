@@ -1,0 +1,78 @@
+"""Tests for build_dsi.py. From the repo's top folder:  python -m unittest discover dsi-pokeaday/tests"""
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+import build_dsi  # noqa: E402
+
+
+def lines_of(text_bytes):
+    return text_bytes.decode("latin-1").split("\n")
+
+
+class CardText(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dex, cls.habitats = build_dsi.load_windows_data()
+
+    def text_for(self, pokemon_id):
+        return lines_of(build_dsi.make_text_for(pokemon_id, self.dex, self.habitats))
+
+    def test_text_has_anatomy(self):
+        self.assertIn("A\tQuadruped\tYellow\tField,Fairy\t10\t4\tMedium Fast\t190\t0", self.text_for(25))
+
+    def test_baby(self):
+        line = [l for l in self.text_for(172) if l.startswith("A\t")][0]
+        self.assertTrue(line.endswith("\t1"))
+
+    def test_trainer_tags(self):
+        text = self.text_for(25)
+        self.assertIn("R\tRed\tKanto Champion\tKanto\tGame", text)
+        self.assertIn("R\tAsh\tAnime hero\t\tAnime", text)
+
+    def test_lives_in(self):
+        self.assertIn("L\tarea-zero", self.text_for(984))
+
+    def test_form_biomes(self):
+        lines = [l for l in self.text_for(37) if l.startswith("H\t10103\t")]
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0].split("\t")[2], ",".join(self.habitats["forms"]["10103"]))
+
+    def test_habitats_file(self):
+        lines = [l for l in lines_of(build_dsi.make_habitats(self.habitats, self.dex)) if l]
+        self.assertEqual(len(lines), 17)
+        parts = [l.split("\t") for l in lines]
+        self.assertTrue(all(p[0] == "B" for p in parts))
+        self.assertEqual(parts[0][1], "grassland")
+        self.assertEqual(parts[-2][1:3], ["area-zero", "Area Zero"])
+        self.assertEqual(len(parts[-2][3].split(",")), 20)
+        self.assertEqual(parts[-1][1], "unknown")
+        members = [m for p in parts for m in p[3].split(",")]
+        self.assertIn("37:10103", members)
+        self.assertIn("1", parts[0][3].split(","))
+
+    def test_old_letters(self):
+        self.assertEqual(build_dsi.encode("é"), bytes([128]))
+
+
+class NoNetwork(unittest.TestCase):
+    def test_text_needs_no_network(self):
+        def refuse(*args, **kwargs):
+            raise AssertionError("the text build went on the network")
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch("requests.get", refuse), mock.patch("requests.Session.get", refuse), \
+                mock.patch.object(sys, "argv", ["build_dsi.py", "--text", "--ids", "1,2,3", "--out", folder, "--jobs", "1"]):
+            build_dsi.main()
+            root = Path(folder) / "pokeaday"
+            self.assertEqual((root / "index.csv").read_bytes().count(b"\n"), 3)
+            self.assertTrue((root / "text" / "00.pak").exists())
+            self.assertTrue((root / "habitats.txt").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

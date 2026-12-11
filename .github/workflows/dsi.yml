@@ -18,6 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python tests
+        run: |
+          pip install requests pillow numpy
+          python -m unittest discover dsi-pokeaday/tests
+      - name: Card data for the tests
+        run: make -C dsi-pokeaday/tests data
       - name: Tests on a PC
         run: make -C dsi-pokeaday/tests test
 
