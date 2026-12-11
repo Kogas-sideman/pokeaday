@@ -32,6 +32,10 @@ jobs:
           ls "${BLOCKSDS:-/opt/blocksds/core}/sys/default_makefiles" || true
       - name: Build
         run: make -C dsi-pokeaday
+      - name: What was built
+        run: |
+          ls -l dsi-pokeaday/pokeaday.nds
+          ndstool -i dsi-pokeaday/pokeaday.nds | grep -iE "title|code|unit|arm7|arm9|banner" || true
       - uses: actions/upload-artifact@v4
         with:
           name: pokeaday-nds
