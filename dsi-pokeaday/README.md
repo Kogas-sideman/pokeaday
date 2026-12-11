@@ -1,27 +1,40 @@
 # Poke-A-Day for the DSi
 
-A new Pokémon every day, the same one as the Windows version, plus the full Pokédex from the
-ESP32 version. Needs a modded DSi, because it reads its files from the SD card. No Wi-Fi needed.
+A new Pokémon every day, and everything the Windows version knows about every Pokémon: entries from
+every game, stats, evolutions, forms, ANATOMY, habitats, trainers, anime appearances and cries. Needs a
+modded DSi, because it reads its files from the SD card. No Wi-Fi needed.
+
+It runs on a 3DS too: TWiLight Menu++ on a 3DS starts it in the 3DS's DSi mode, so it's the same app and
+the same files.
 
 ## What goes on the SD card
 
 | On the card | What it is |
 |---|---|
 | `Poke-A-Day.nds` | The app. Start it from TWiLight Menu++ |
-| `pokeaday` folder | The Pokémon: text and pictures, about 280 MB. Has to be at the top level |
+| `pokeaday` folder | The Pokémon: text, pictures, cries, moving sprites and habitats, about 475 MB. Has to be at the top level |
 | `pokeaday/seen.txt` | Your dex tracker. The app makes it. Keep it if you replace the folder! |
+| `pokeaday/settings.txt` | Your settings. The app makes it. Keep it too |
 
 ## Using it
 
+The top screen shows the Pokémon. The bottom screen is for touching.
+
 | Touch | What it does |
 |---|---|
-| Top bar | Previous, ART / PIXEL / 3D, shiny, next |
-| DEX | Entries from every game. Tap the left or right half to change |
+| Bar | Previous, settings, shiny, the cry, the list, next |
+| DEX | Entries from the games of your region (in settings). Tap the left or right half to change. LIVES IN opens its habitat |
 | STATS | Base stats, height, weight, abilities (hidden ones in gold) |
 | EVO | Evolutions. Tap one to go there |
 | FORMS | Megas, regional forms, Gigantamax... Tap one to switch to it |
-| MORE | Size next to a person, notable trainers, first anime appearances |
-| LIST | Every Pokémon, by generation. TODAY, RANDOM, and the dex tracker (the gold number) |
+| ANATOMY | Size next to a person, then its body, gender, egg groups, hatching, growth and catch rate |
+| MORE | Notable trainers (from the games or the anime) and first anime appearances |
+| List (bar) | Every Pokémon, by generation. TODAY, RANDOM, and the dex tracker (the gold number) |
+| Settings (bar) | Region, art style (ART, PIXEL, 3D), moving or still pixel sprites, cries |
+
+A **habitat** shows its painted scene on the top screen and every Pokémon living there on the bottom,
+with a tick on the ones you've seen. Tap one to go there. The bar goes to the previous or next biome,
+and the name in the middle lists all 17.
 
 | Button | What it does |
 |---|---|
@@ -34,24 +47,38 @@ ESP32 version. Needs a modded DSi, because it reads its files from the SD card. 
 | START, SELECT | Today's Pokémon, a random one |
 | L + R + START | Quit |
 
+In a habitat, the + pad moves around the Pokémon, A opens one, L and R change biome and B closes it.
+
 The daily Pokémon depends on the DSi's clock, so set the date right in System Settings.
 
 ## The code
+
+Only `main.cpp` and `HardwareDS.cpp` use the DSi itself. Everything else is plain C++, so the tests in
+`tests` run it on a PC, and a 3DS version could use it too.
 
 | File | What it does |
 |---|---|
 | `source/main.cpp` | Starts the DSi's screens, reads the clock, touch screen and buttons. Start reading here |
 | `source/App.h` | What happens when you tap or press something |
 | `source/Pages.h` | What every page looks like |
+| `source/AnatomyPage.h`, `HabitatPage.h`, `SettingsPage.h` | The ANATOMY tab, a habitat, the settings |
 | `source/DexData.h` | Reads Pokémon from the card, picks today's, keeps the tracker |
+| `source/Regions.h`, `Habitats.h`, `Settings.h` | Which games are in which region, the biomes, the settings file |
+| `source/Cries.h`, `Animation.h` | Cries and moving pixel sprites |
+| `source/Hardware.h`, `HardwareDS.cpp` | The few things the app needs from the console: time and sound |
 | `source/Draw.h` | Boxes, circles, text and pictures |
 | `source/Assets.h` | The letters and icons. Made by `make_assets_dsi.py` |
-| `build_dsi.py` | Makes the `pokeaday` folder. Uses code from `../esp32-pokedex` |
+| `build_dsi.py` | Makes the `pokeaday` folder from the Windows version's data |
+| `make_scenes_dsi.py` | Paints the habitat scenes in `scenes` from the Windows version's |
+| `tests` | Tests that run on a PC: `make -C tests test`, and `make -C tests audit` checks no text runs off the screen |
 
 ## Changing the app
 
 Install [BlocksDS](https://blocksds.skylyrac.net/docs/setup/), open its terminal in this folder and
 type `make`. That makes `pokeaday.nds`. Copy it to the card as `Poke-A-Day.nds`.
+
+GitHub also builds it on every push that changes the DSi version: open the run under **Actions** >
+**DSi**, and `pokeaday.nds` is under **Artifacts**.
 
 Good first changes: the colors at the top of `Pages.h`, or what a button does at the end of `App.h`.
 

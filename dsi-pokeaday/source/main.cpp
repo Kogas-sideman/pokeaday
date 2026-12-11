@@ -1,13 +1,13 @@
 /*
-  Poke-A-Day for the Nintendo DSi
+  Poke-A-Day for the Nintendo DSi (and a 3DS, in its DSi mode)
 
-  A new Pokemon every day (the same one as the Windows version), plus a full Pokedex.
+  A new Pokemon every day, plus everything the Windows version knows about every Pokemon.
   The card needs the "pokeaday" folder that build_dsi.py makes.
 
   Touch:
-    Bar at the top ........ previous, ART / PIXEL / 3D, shiny, next
-    Tabs at the bottom .... DEX, STATS, EVO, FORMS, MORE (size, trainers, anime), LIST
-    LIST .................. the gold number opens the dex tracker
+    Bar at the top ........ previous, settings, shiny, cry, list, next
+    Tabs at the bottom .... DEX, STATS, EVO, FORMS, ANATOMY, MORE (trainers, anime)
+    LIVES IN (on DEX) ..... opens a habitat: everyone who lives in that biome
 
   Buttons:
     Left, Right ... previous or next Pokemon       X ........ shiny
@@ -15,13 +15,15 @@
     L, R .......... previous or next tab           A ........ next screenful, or next MORE tab
     START ......... today's Pokemon                B ........ back to DEX
     SELECT ........ a random one                   L + R + START ... quit
+  In a habitat: the + pad moves, A opens, L and R change biome, B closes.
 
   The other files:
     App.h ....... what happens when you tap or press something
-    Pages.h ..... what every page looks like
+    Pages.h ..... what every page looks like (with AnatomyPage.h, HabitatPage.h, SettingsPage.h)
     DexData.h ... reads Pokemon from the SD card, picks today's
     Draw.h ...... boxes, circles, text and pictures
     Assets.h .... the letters and icons (made by make_assets_dsi.py)
+    Hardware.h .. time and sound; HardwareDS.cpp is the DSi's side, the only other file using the DSi
 */
 
 #include <nds.h>
