@@ -35,7 +35,7 @@ jobs:
       - name: What was built
         run: |
           ls -l dsi-pokeaday/pokeaday.nds
-          ndstool -i dsi-pokeaday/pokeaday.nds | grep -iE "title|code|unit|arm7|arm9|banner" || true
+          "$BLOCKSDS/tools/ndstool/ndstool" -i dsi-pokeaday/pokeaday.nds | grep -iE "title|code|unit|arm7|arm9|banner" || true
       - uses: actions/upload-artifact@v4
         with:
           name: pokeaday-nds
