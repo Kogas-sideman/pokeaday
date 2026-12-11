@@ -21,7 +21,17 @@ out/render: render.cpp host_hardware.cpp $(wildcard ../source/*.h)
 	mkdir -p out
 	$(CXX) $(CXXFLAGS) -o $@ render.cpp host_hardware.cpp -lz
 
+audit: out/audit fulldata/pokeaday/index.csv
+	./out/audit fulldata/pokeaday
+
+out/audit: audit.cpp host_hardware.cpp $(wildcard ../source/*.h)
+	mkdir -p out
+	$(CXX) $(CXXFLAGS) -o $@ audit.cpp host_hardware.cpp
+
+fulldata/pokeaday/index.csv: ../build_dsi.py ../../windows/resources/dex.json ../../windows/resources/habitats.json
+	python3 ../build_dsi.py --text --out fulldata
+
 data:
 	python3 ../build_dsi.py --text --ids $(DATA_IDS) --out data
 
-.PHONY: all test render data
+.PHONY: all test render data audit

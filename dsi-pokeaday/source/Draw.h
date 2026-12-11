@@ -150,7 +150,7 @@ int drawText(const char* text, int x, int y, const Font& font, uint16_t color, i
     uint8_t code = (uint8_t)text[i];
     int letter = '?' - 32;
     if (code >= 32 && code < 127) letter = code - 32;
-    else if (code >= 128 && code < 133) letter = 95 + code - 128;       // accents and signs, see build_dsi.py
+    else if (code >= 128 && code < 134) letter = 95 + code - 128;       // accents and signs, see build_dsi.py
     const uint8_t* data = font.data + letter * rowBytes * font.h;
     for (int row = 0; row < font.h; row++) {
       for (int column = 0; column < font.w; column++) {

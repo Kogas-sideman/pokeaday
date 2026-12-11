@@ -29,6 +29,8 @@ jobs:
         run: make -C dsi-pokeaday/tests data
       - name: Tests on a PC
         run: make -C dsi-pokeaday/tests test
+      - name: No text off the screen, for every Pokemon
+        run: make -C dsi-pokeaday/tests audit
 
   build:
     runs-on: ubuntu-latest

@@ -42,7 +42,7 @@ GROUP = 100              # how many Pokemon share a pack
 STYLES = list(build_dex.IMAGE_SETS)      # art, art_s, pixel, pixel_s, home, home_s
 
 # Letters that aren't plain ASCII. Our font has them at codes 128 and up.
-LETTERS = {"é": 128, "É": 129, "♀": 130, "♂": 131, "°": 132}
+LETTERS = {"é": 128, "É": 129, "♀": 130, "♂": 131, "°": 132, "·": 133}
 
 
 # ===================== PICTURES =====================

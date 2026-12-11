@@ -33,3 +33,5 @@ dsi-pokeaday/build/
 dsi-pokeaday/sd_card/
 dsi-pokeaday/tests/out/
 dsi-pokeaday/tests/data/
+dsi-pokeaday/tests/fulldata/
+dsi-pokeaday/tests/picdata/

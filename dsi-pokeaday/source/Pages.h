@@ -64,8 +64,8 @@ const ArtStyle STYLES[STYLE_COUNT] = {
   { "3D", "home", "home_s" },
 };
 
-enum MoreView { MORE_SIZE, MORE_TRAINERS, MORE_ANIME, MORE_COUNT };
-const char* const MORE_NAMES[MORE_COUNT] = { "SIZE", "TRAINERS", "ANIME" };
+enum MoreView { MORE_TRAINERS, MORE_ANIME, MORE_COUNT };
+const char* const MORE_NAMES[MORE_COUNT] = { "TRAINERS", "ANIME" };
 
 // ===================== WHAT'S ON SCREEN =====================
 
@@ -75,7 +75,7 @@ int formIndex = 0;                // which of its forms, 0 is the normal one
 
 int page = PAGE_DEX;
 int subPage = 0;                  // DEX, EVO, FORMS, TRAINERS, ANIME: which screenful
-int moreView = MORE_SIZE;         // MORE: which small tab
+int moreView = MORE_TRAINERS;     // MORE: which small tab
 bool shiny = false;
 
 int listTop = 0;                  // LIST: the first one showing
@@ -556,11 +556,10 @@ void drawFormsPage() {
 
 const int PERSON_HEIGHT = 17;             // in tenths of a meter
 
-void drawSizeChart() {
+// The Pokemon next to a person, standing on a floor at "floor", with room up to "top"
+void drawSizeChart(int top, int floor) {
   const Form& form = currentForm();
-  const int top = PAGE_Y + SUBTABS_H, floor = 147;
   drawGlow(top, floor - top);
-  fillRect(0, floor, SCREEN_W, TABS_Y - floor, COLOR_BG);
   if (!picture.size || form.height <= 0) {
     drawNothing("No size data");
     return;
@@ -610,6 +609,13 @@ void drawSizeChart() {
 
 // ===================== MORE > TRAINERS =====================
 
+// The role with the region in front, unless the role already says it: "Kanto · Pewter Gym Leader"
+const char* trainerRole(const Trainer& t, char* text, int size) {
+  if (t.region && t.region[0] && !strstr(t.role, t.region)) snprintf(text, size, "%s \x85 %s", t.region, t.role);
+  else snprintf(text, size, "%s", t.role);
+  return text;
+}
+
 const int TRAINERS_PER_PAGE = 4;
 const int MORE_Y = PAGE_Y + SUBTABS_H + 2;        // where trainers and anime start
 
@@ -629,12 +635,27 @@ void drawTrainers() {
     fillCircle(17, y + 10.5f, 8, mix(COLOR_PANEL, typeColor(0), 20));
     drawText(t.name, 14, y + 3, FONT_BODY, COLOR_TEXT, 0, 1);            // just the first letter
     int x = drawText(t.name, 29, y + 4, FONT_BODY, COLOR_TEXT);
-    // The role goes on the right if there's room, or it's cut short
-    int room = (SCREEN_W - 7 - x - 5) / FONT_TINY.w;
-    int length = strlen(t.role);
-    if (length <= room) drawRight(t.role, SCREEN_W - 7, y + 5, FONT_TINY, COLOR_DIM);
+
+    // GAME or ANIME on the far right (an old card doesn't say)
+    int right = SCREEN_W - 7;
+    if (t.source && t.source[0]) {
+      bool anime = !strcmp(t.source, "Anime");
+      const char* tag = anime ? "ANIME" : "GAME";
+      int w = textWidth(tag, FONT_TINY) + 6;
+      uint16_t color = anime ? COLOR(0x9B8CF2) : COLOR(0x5DADE2);
+      drawBox(right - w, y + 4, w, 14, 3, mix(COLOR_PANEL, color, 6), color);
+      drawText(tag, right - w + 3, y + 5, FONT_TINY, color);
+      right -= w + 4;
+    }
+
+    // The role (with its region) goes on the right if there's room, or it's cut short
+    char role[80];
+    trainerRole(t, role, sizeof(role));
+    int room = (right - x - 5) / FONT_TINY.w;
+    int length = strlen(role);
+    if (length <= room) drawRight(role, right, y + 5, FONT_TINY, COLOR_DIM);
     else if (room > 3) {
-      int end = drawText(t.role, x + 5, y + 5, FONT_TINY, COLOR_DIM, 0, room - 2);
+      int end = drawText(role, x + 5, y + 5, FONT_TINY, COLOR_DIM, 0, room - 2);
       drawText("..", end, y + 5, FONT_TINY, COLOR_DIM);
     }
   }
@@ -696,8 +717,7 @@ void drawAnime() {
 }
 
 void drawMorePage() {
-  if (moreView == MORE_SIZE) drawSizeChart();
-  else if (moreView == MORE_TRAINERS) drawTrainers();
+  if (moreView == MORE_TRAINERS) drawTrainers();
   else drawAnime();
 
   fillRect(0, PAGE_Y, SCREEN_W, SUBTABS_H, COLOR_SURFACE);
@@ -813,12 +833,14 @@ int countEntries() {
 }
 
 #include "SettingsPage.h"                 // the settings page, drawn like the others
+#include "AnatomyPage.h"                  // the ANATOMY tab
 
 int subPageCount() {
   int screens = 1;
   if (page == PAGE_DEX) screens = countEntries();
   else if (page == PAGE_EVO) screens = (pokemon.evolutions.count + EVOS_PER_PAGE - 1) / EVOS_PER_PAGE;
   else if (page == PAGE_FORMS) screens = (pokemon.forms.count + FORMS_PER_PAGE - 1) / FORMS_PER_PAGE;
+  else if (page == PAGE_ANATOMY) screens = 3;
   else if (page == PAGE_MORE && moreView == MORE_TRAINERS) screens = (pokemon.trainers.count + TRAINERS_PER_PAGE - 1) / TRAINERS_PER_PAGE;
   else if (page == PAGE_MORE && moreView == MORE_ANIME) animeStart(0, &screens);
   return larger(1, screens);
@@ -831,7 +853,7 @@ void drawBottomScreen() {
   else if (page == PAGE_STATS) drawStatsPage();
   else if (page == PAGE_EVO) drawEvoPage();
   else if (page == PAGE_FORMS) drawFormsPage();
-  else if (page == PAGE_ANATOMY) drawNothing("ANATOMY");
+  else if (page == PAGE_ANATOMY) drawAnatomyPage();
   else if (page == PAGE_MORE) drawMorePage();
   else if (page == PAGE_SETTINGS) drawSettingsPage();
   else drawListPage();

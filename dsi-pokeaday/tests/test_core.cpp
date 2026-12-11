@@ -211,6 +211,92 @@ TEST(tabsAreWindowsTabs) {
   CHECK_EQ(page, PAGE_DEX);
 }
 
+// ===================== ANATOMY =====================
+// The DSi's letters: \x82 is the female sign, \x83 the male sign, \x85 the middle dot, \x80 is e-acute.
+
+static Fact facts[6];
+
+static void factsFor(int id) {
+  Pokemon& p = load(id);
+  anatomyLines(p, p.forms[0], facts);
+}
+
+TEST(anatomyBulbasaur) {
+  factsFor(1);
+  CHECK_STR(facts[0].title, "BODY");
+  CHECK_STR(facts[0].big, "Quadruped");
+  CHECK_STR(facts[0].small, "Green");
+  CHECK_STR(facts[1].title, "GENDER");
+  CHECK_STR(facts[1].big, "");
+  CHECK_STR(facts[1].small, "87.5% \x83 \x85 12.5% \x82");
+  CHECK_STR(facts[2].title, "EGG GROUPS");
+  CHECK_STR(facts[2].big, "Monster");
+  CHECK_STR(facts[2].small, "Grass");
+  CHECK_STR(facts[3].title, "HATCHING");
+  CHECK_STR(facts[3].big, "20 egg cycles");
+  CHECK_STR(facts[3].small, "about 5,140 steps");
+  CHECK_STR(facts[4].title, "GROWTH");
+  CHECK_STR(facts[4].big, "Medium Slow");
+  CHECK_STR(facts[4].small, "Lv. 100: 1,059,860 exp");
+  CHECK_STR(facts[5].title, "CATCH RATE");
+  CHECK_STR(facts[5].big, "45 / 255");
+  CHECK_STR(facts[5].small, "Hard to catch");
+}
+
+TEST(anatomyGenderless) {
+  factsFor(81);
+  CHECK_STR(facts[1].big, "No gender");
+  CHECK_STR(facts[1].small, "");
+  factsFor(128);
+  CHECK_STR(facts[1].small, "100% \x83");
+}
+
+TEST(anatomyUndiscovered) {
+  factsFor(150);
+  CHECK_STR(facts[3].big, "Can't breed");
+  CHECK_STR(facts[3].small, "");
+  factsFor(172);
+  CHECK_STR(facts[3].big, "Can't breed");
+  CHECK_STR(facts[3].small, "2,570 steps to hatch");
+  factsFor(793);
+  CHECK_STR(facts[3].small, "");             // can't breed, and isn't a baby
+}
+
+TEST(anatomyDitto) {
+  factsFor(132);
+  CHECK_STR(facts[3].big, "Any partner");
+  CHECK_STR(facts[3].small, "almost every Pok\x80mon");
+}
+
+TEST(averageText) {
+  Pokemon& p = load(25);
+  char text[64];
+  averageLine(p.forms[0], text, sizeof(text));
+  CHECK_STR(text, "AVERAGE  0.4 m (1'4\") \x85 6.0 kg (13.2 lb)");
+  load(1);
+  averageLine(load(1).forms[0], text, sizeof(text));
+  CHECK_STR(text, "AVERAGE  0.7 m (2'4\") \x85 6.9 kg (15.2 lb)");
+}
+
+TEST(trainerRole) {
+  Trainer red = { "Red", "Kanto Champion", "Kanto", "Game" };
+  Trainer brock = { "Brock", "Pewter Gym Leader", "Kanto", "Game" };
+  Trainer ash = { "Ash", "Anime hero", "", "Anime" };
+  char text[64];
+  CHECK_STR(trainerRole(red, text, sizeof(text)), "Kanto Champion");
+  CHECK_STR(trainerRole(brock, text, sizeof(text)), "Kanto \x85 Pewter Gym Leader");
+  CHECK_STR(trainerRole(ash, text, sizeof(text)), "Anime hero");
+}
+
+TEST(moreHasTwoTabs) {
+  CHECK_EQ(MORE_COUNT, 2);
+  CHECK_STR(MORE_NAMES[0], "TRAINERS");
+  CHECK_STR(MORE_NAMES[1], "ANIME");
+  openPokemon(findInDex(1));
+  openPage(PAGE_ANATOMY);
+  CHECK_EQ(subPageCount(), 3);              // the size chart, then three facts at a time
+}
+
 int main() {
   return runAll();
 }

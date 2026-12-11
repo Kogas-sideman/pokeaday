@@ -14,6 +14,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "esp32-pokedex"))
 import make_assets  # noqa: E402  (has to come after the line above)
 
+make_assets.LETTERS = make_assets.LETTERS + ["·"]       # the DSi also has a middle dot, at 133
+
 FONTS = [            # name, letter width in pixels, file
     ("FONT_TINY", 6, "JetBrainsMono-Bold.ttf"),
     ("FONT_BODY", 7, "JetBrainsMono-SemiBold.ttf"),
