@@ -3,7 +3,7 @@
 #   make -C tests render    builds the program that draws both screens to PNG files
 
 CXX      ?= g++
-CXXFLAGS := -std=c++17 -O1 -g -Wall -Wno-unused-function -Wno-unused-variable -I../source -I.
+CXXFLAGS := -std=c++17 -O1 -g -Wall -Wno-unused-function -Wno-unused-variable -Wno-unused-result -Wno-format-truncation -I../source -I.
 DATA_IDS := 1,25,37,81,128,132,150,172,793,984,1025
 
 all: test

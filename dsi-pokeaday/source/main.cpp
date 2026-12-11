@@ -126,6 +126,7 @@ int main() {
   if (!fatInitDefault()) stopWith("NO SD CARD", "Can't read the SD card.", "Press START to quit");
   if (!loadIndex()) stopWith("NO POKEDEX FILES", "The card needs the pokeaday folder", "Press START to quit");
   loadSeen();
+  loadHabitats();                         // an old card has none, and that's fine
   srand(time(NULL));
   keysSetRepeat(25, 8);                   // hold for 25 frames, then repeat every 8
 

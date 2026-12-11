@@ -53,6 +53,27 @@ struct Debut {
 struct Trainer {
   const char* name;
   const char* role;
+  const char* region;         // "Kanto", or empty if it isn't one region
+  const char* source;         // "Game" or "Anime" (empty on an old card)
+};
+
+// Its body, family and how it grows: the ANATOMY page
+struct Anatomy {
+  const char* shape;          // "Quadruped"
+  const char* color;          // "Yellow"
+  const char* eggGroups;      // separated by commas, like "Field,Fairy"
+  int eggCycles;
+  int female;                 // how many in 8 are female: 4 is half. -1 means no gender
+  const char* growth;         // "Medium Fast"
+  int catchRate;              // 3 (hard) to 255 (easy)
+  bool baby;
+  bool known;                 // false on an old card that doesn't have it
+};
+
+// A form that lives somewhere other than its Pokemon, like Alolan Vulpix in the snow
+struct FormBiomes {
+  int key;
+  const char* biomes;         // biome ids separated by commas
 };
 
 // A list with a fixed amount of room. If it's full, the rest is left out.
@@ -74,6 +95,9 @@ struct Pokemon {
   List<Form, 96> forms;       // the first one is the normal one
   List<Debut, 96> debuts;
   List<Trainer, 48> trainers;
+  Anatomy anatomy;
+  const char* livesIn;        // biome ids separated by commas, or empty
+  List<FormBiomes, 8> formBiomes;
 };
 
 const char* const STAT_LABELS[6] = { "HP", "ATK", "DEF", "SPA", "SPD", "SPE" };
@@ -223,8 +247,10 @@ bool loadPokemon(int id, Pokemon& p) {
   memory = (char*)buffer;
 
   p.id = id;
-  p.name = p.genus = p.rank = "";
+  p.name = p.genus = p.rank = p.livesIn = "";
   p.entries.count = p.evolutions.count = p.forms.count = p.debuts.count = p.trainers.count = 0;
+  p.formBiomes.count = 0;
+  p.anatomy = { "", "", "", 0, 0, "", 0, false, false };
   if (size == 0) return false;
 
   char* text = memory;
@@ -269,7 +295,27 @@ bool loadPokemon(int id, Pokemon& p) {
       Trainer t;
       t.name = nextPiece(line, '\t');
       t.role = nextPiece(line, '\t');
+      t.region = nextPiece(line, '\t');
+      t.source = nextPiece(line, '\t');
       p.trainers.add(t);
+    } else if (kind == 'A') {
+      Anatomy& a = p.anatomy;
+      a.shape = nextPiece(line, '\t');
+      a.color = nextPiece(line, '\t');
+      a.eggGroups = nextPiece(line, '\t');
+      a.eggCycles = nextNumber(line, '\t');
+      a.female = nextNumber(line, '\t');
+      a.growth = nextPiece(line, '\t');
+      a.catchRate = nextNumber(line, '\t');
+      a.baby = nextNumber(line, '\t') == 1;
+      a.known = true;
+    } else if (kind == 'L') {
+      p.livesIn = nextPiece(line, '\t');
+    } else if (kind == 'H') {
+      FormBiomes f;
+      f.key = nextNumber(line, '\t');
+      f.biomes = nextPiece(line, '\t');
+      p.formBiomes.add(f);
     }
   }
   return p.forms.count > 0;

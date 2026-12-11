@@ -14,6 +14,8 @@
 #pragma once
 
 #include "DexData.h"
+#include "Habitats.h"
+#include "Regions.h"
 #include "Draw.h"
 
 // ===================== LAYOUT AND COLORS =====================
