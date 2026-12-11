@@ -30,6 +30,7 @@
 #include <time.h>
 
 #include "App.h"
+#include "Hardware.h"
 
 uint16_t* topScreen;                      // the real screens' memory
 uint16_t* bottomScreen;
@@ -117,6 +118,7 @@ void checkInput() {
 
 int main() {
   startScreens();
+  startHardware();
   if (isDSiMode()) setCpuClock(true);     // the DSi's processor can go twice as fast as a DS's
   drawMessage("POKE-A-DAY", "Loading...");
   showBoth();

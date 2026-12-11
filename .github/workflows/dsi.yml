@@ -1,0 +1,39 @@
+# Builds the DSi app and runs its tests on every push that changes it. The built pokeaday.nds is kept
+# for a few days under the run's "Artifacts". This doesn't make a release.
+name: DSi
+
+on:
+  push:
+    paths:
+      - "dsi-pokeaday/**"
+      - "windows/resources/**"
+      - ".github/workflows/dsi.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests on a PC
+        run: make -C dsi-pokeaday/tests test
+
+  build:
+    runs-on: ubuntu-latest
+    container: skylyrac/blocksds:slim-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Where BlocksDS keeps its makefiles
+        run: |
+          echo "BLOCKSDS=${BLOCKSDS:-not set}"
+          ls "${BLOCKSDS:-/opt/blocksds/core}/sys/default_makefiles" || true
+      - name: Build
+        run: make -C dsi-pokeaday
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pokeaday-nds
+          path: dsi-pokeaday/pokeaday.nds
+          if-no-files-found: error

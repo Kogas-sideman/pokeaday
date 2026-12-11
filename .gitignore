@@ -27,3 +27,9 @@ arduino_secrets.h
 *.pem
 *.key
 *.pfx
+
+# DSi build output and test files
+dsi-pokeaday/build/
+dsi-pokeaday/sd_card/
+dsi-pokeaday/tests/out/
+dsi-pokeaday/tests/data/

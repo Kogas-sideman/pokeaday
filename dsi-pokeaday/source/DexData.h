@@ -165,7 +165,7 @@ bool itemOf(const char* list, int index, char* result, int size) {
 // ===================== PACKS =====================
 // 100 Pokemon share one file. It starts with a table of where everything is.
 
-const char* const FOLDER = "/pokeaday";
+const char* FOLDER = "/pokeaday";             // where the files are (the tests on a PC change it)
 
 struct PackRow {
   uint32_t key, start, size;
