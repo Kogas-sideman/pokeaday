@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Pages.h"
+#include "Cries.h"
 
 
 // The buttons we use. main.cpp turns the DSi's own button numbers into these.
@@ -31,6 +32,7 @@ void goToPokemon(int position) {
   if (!loadPokemon(dex[current].id, pokemon)) pokemon.name = dex[current].name;      // at least show the name
   if (page == PAGE_LIST && (current < listTop || current >= listTop + listPageSize())) setListTop(current);
   loadCurrentPicture();
+  cryOnOpen();
 }
 
 // From the list: go there and show its entry
@@ -74,6 +76,7 @@ void openMoreView(int view) {
 void chooseForm(int index) {
   formIndex = index;
   loadCurrentPicture();
+  cryOnOpen();
 }
 
 void chooseStyle(int newStyle) {
@@ -81,9 +84,6 @@ void chooseStyle(int newStyle) {
   saveSettings();
   loadCurrentPicture();
 }
-
-// The cry of the Pokemon on screen (it comes with the cries, later)
-void playCurrentCry() {}
 
 // A tap on the settings page
 void tapOnSettings(int x, int y) {

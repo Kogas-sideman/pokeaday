@@ -79,6 +79,45 @@ class Scenes(unittest.TestCase):
             self.assertTrue((build_dsi.SCENES / f"{biome['id']}.png").exists(), biome["id"])
 
 
+class Cries(unittest.TestCase):
+    def test_sound_format(self):
+        import io
+        import numpy as np
+        import soundfile
+        t = np.arange(44100) / 44100
+        tone = np.sin(2 * np.pi * 440 * t) * 0.3
+        ogg = io.BytesIO()
+        soundfile.write(ogg, np.stack([tone, tone], axis=1), 44100, format="OGG")
+        sound = build_dsi.to_dsi_sound(ogg.getvalue())
+        self.assertLessEqual(abs(len(sound) - 16364), 4)
+        self.assertEqual(len(sound) % 4, 0)                      # the DSi plays whole words
+        samples = np.frombuffer(sound, np.int8)
+        self.assertGreater(samples.max(), 100)                   # made louder, to about 90%
+        self.assertLessEqual(samples.max(), 127)
+
+    def test_missing_cry_skipped(self):
+        def not_there(url):
+            raise FileNotFoundError(url)
+        with mock.patch.object(build_dsi.build_dex, "download", not_there):
+            self.assertEqual(build_dsi.make_cries(10103), {})
+
+    def test_both_cries(self):
+        import io
+        import numpy as np
+        import soundfile
+        ogg = io.BytesIO()
+        soundfile.write(ogg, np.zeros(4410) + 0.1, 44100, format="OGG")
+        asked = []
+        def fake(url):
+            asked.append(url)
+            return ogg.getvalue()
+        with mock.patch.object(build_dsi.build_dex, "download", fake):
+            made = build_dsi.make_cries(25)
+        self.assertEqual(sorted(made), ["cries", "cries_old"])
+        self.assertTrue(asked[0].endswith("/cries/pokemon/latest/25.ogg"))
+        self.assertTrue(asked[1].endswith("/cries/pokemon/legacy/25.ogg"))
+
+
 class NoNetwork(unittest.TestCase):
     def test_text_needs_no_network(self):
         def refuse(*args, **kwargs):

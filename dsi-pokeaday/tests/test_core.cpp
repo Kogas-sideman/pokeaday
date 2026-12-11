@@ -1,5 +1,6 @@
 // test_core.cpp - tests of the app's own code, run on a PC: make -C tests test
 #include <initializer_list>
+#include <utility>
 #include "check.h"
 #include "App.h"
 
@@ -391,6 +392,78 @@ TEST(noHabitatsFile) {
   openHabitat(0);
   CHECK_EQ(habitat, -1);                     // nothing to open
   loadHabitats();
+}
+
+// ===================== CRIES =====================
+
+extern uint32_t lastSoundBytes;
+extern int lastSoundRate, lastSoundVolume;
+
+// Writes a pack with one sound for each key, "bytes" long
+static void writeCryPack(const char* path, std::initializer_list<std::pair<uint32_t, uint32_t>> items) {
+  FILE* f = fopen(path, "wb");
+  uint32_t count = items.size(), start = 8 + 12 * count;
+  fwrite("PAD1", 1, 4, f);
+  fwrite(&count, 4, 1, f);
+  for (auto& item : items) {
+    uint32_t row[3] = { item.first, start, item.second };
+    fwrite(row, 4, 3, f);
+    start += item.second;
+  }
+  for (auto& item : items) for (uint32_t i = 0; i < item.second; i++) fputc(i & 0x7F, f);
+  fclose(f);
+}
+
+// A card with Vulpix's cry (100 bytes) but none for Alolan Vulpix, and a Game Boy cry only for #1
+static void useCryCard(bool withOld) {
+  system("rm -rf out/crycard && mkdir -p out/crycard/pokeaday/cries out/crycard/pokeaday/cries_old");
+  writeCryPack("out/crycard/pokeaday/cries/00.pak", { { 1, 80 }, { 37, 100 } });
+  if (withOld) writeCryPack("out/crycard/pokeaday/cries_old/00.pak", { { 1, 60 } });
+  FOLDER = "out/crycard/pokeaday";
+  settings = Settings();
+  stopSound();
+}
+
+TEST(cryFallsBack) {
+  useCryCard(true);
+  CHECK(playCry(37, 10103));                 // no cry for the form: the Pokemon's
+  CHECK_EQ(lastSoundBytes, 100);
+  CHECK_EQ(lastSoundRate, CRY_RATE);
+  CHECK(!playCry(50, 50));                   // none at all
+}
+
+TEST(oldCries) {
+  useCryCard(true);
+  settings.oldCries = true;
+  CHECK(playCry(1, 1));
+  CHECK_EQ(lastSoundBytes, 60);              // the Game Boy one
+  CHECK(playCry(37, 37));
+  CHECK_EQ(lastSoundBytes, 100);             // no Game Boy one: the new one
+  useCryCard(false);
+  settings.oldCries = true;
+  CHECK(playCry(1, 1));
+  CHECK_EQ(lastSoundBytes, 80);              // no Game Boy cries on the card at all
+}
+
+TEST(criesOffMeansQuietOnOpen) {
+  useCryCard(true);
+  pokemon.id = 37;
+  pokemon.forms.count = 0;
+  settings.cries = false;
+  cryOnOpen();
+  CHECK_EQ(lastSoundBytes, 0);
+  settings.cries = true;
+  cryOnOpen();
+  CHECK_EQ(lastSoundBytes, 100);
+}
+
+TEST(volumeUsed) {
+  useCryCard(true);
+  settings.volume = 30;
+  playCry(37, 37);
+  CHECK_EQ(lastSoundVolume, 30);
+  settings = Settings();
+  FOLDER = "data/pokeaday";
 }
 
 int main() {

@@ -12,7 +12,7 @@ so both show exactly the same. Only the pictures are downloaded, from PokeAPI's 
 
 Then copy the "pokeaday" folder from sd_card to the top level of the DSi's SD card.
 You can stop it at any time (Ctrl+C) and run it again: finished groups are skipped.
-Needs Python 3.9+ and three libraries:  python -m pip install requests pillow numpy
+Needs Python 3.9+ and four libraries:  python -m pip install requests pillow numpy soundfile
 
 A DSi is slow at finding one file among thousands, so 100 Pokemon share one "pack" file.
 A pack starts with a table that says where each item is:
@@ -123,6 +123,39 @@ def make_scenes(habitats):
     """The habitat scenes, in the biomes' order: {biome number: picture}"""
     return {i: to_screen_colors(Image.open(SCENES / f"{biome['id']}.png"))
             for i, biome in enumerate(habitats["biomes"])}
+
+
+# ===================== CRIES =====================
+
+CRIES = "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/"
+CRY_RATE = 16364                 # samples a second on the DSi (Cries.h says the same)
+
+
+def to_dsi_sound(ogg_bytes):
+    """
+    An OGG cry -> what the DSi plays: one channel, CRY_RATE samples a second, each a signed byte
+    (-128 to 127), made as loud as it can go without crackling. A multiple of 4 bytes long.
+    """
+    import io
+    import soundfile
+    samples, rate = soundfile.read(io.BytesIO(ogg_bytes), dtype="float32", always_2d=True)
+    mono = samples.mean(axis=1)
+    count = max(1, round(len(mono) * CRY_RATE / rate))
+    resampled = np.interp(np.arange(count) * rate / CRY_RATE, np.arange(len(mono)), mono)
+    peak = float(np.abs(resampled).max()) or 1.0
+    sound = np.clip(np.rint(resampled / peak * 0.9 * 127), -128, 127).astype(np.int8)
+    return sound.tobytes() + b"\0" * (-len(sound) % 4)
+
+
+def make_cries(key):
+    """A form's cries: {"cries": the new one, "cries_old": the Game Boy one}. Missing ones are left out."""
+    made = {}
+    for kind, folder in (("cries", "latest"), ("cries_old", "legacy")):
+        try:
+            made[kind] = to_dsi_sound(build_dex.download(f"{CRIES}{folder}/{key}.ogg"))
+        except FileNotFoundError:
+            pass                         # not every Pokemon has one (most have no Game Boy cry)
+    return made
 
 
 # ===================== TEXT =====================
@@ -242,7 +275,8 @@ def pack_path(root, kind, group):
 def build_one(pokemon_id, text_only):
     dex, habitats = load_windows_data()
     data = dex[pokemon_id]
-    made = {} if text_only else {form["key"]: make_pictures(form) for form in data["forms"]}
+    made = {} if text_only else {form["key"]: {**make_pictures(form), **make_cries(form["key"])}
+                                 for form in data["forms"]}
     types = (data["forms"][0]["types"] + [""])[:2]
     index_line = encode(f"{pokemon_id},{data['name']},{types[0]},{types[1]}\n")
     return pokemon_id, make_text_for(pokemon_id, dex, habitats), index_line, made
@@ -258,7 +292,7 @@ def build_group(root, group, wanted, text_only, pool):
         return
 
     texts, index_lines = {}, {}
-    packs = {kind: {} for kind in STYLES + ["mini"]}
+    packs = {kind: {} for kind in STYLES + ["mini", "cries", "cries_old"]}
     run = pool.map if pool else map
     for pokemon_id, text, index_line, made in run(build_one, ids, [text_only] * len(ids)):
         texts[pokemon_id] = text

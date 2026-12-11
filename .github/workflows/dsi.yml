@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
       - name: Python tests
         run: |
-          pip install requests pillow numpy
+          pip install requests pillow numpy soundfile
           python -m unittest discover dsi-pokeaday/tests
       - name: Card data for the tests
         run: make -C dsi-pokeaday/tests data
