@@ -1,5 +1,5 @@
 // Habitats: LIVES IN on the DEX page, the biome page with everyone who lives there, jumping between
-// biomes, going to a Pokemon, Esc, the biggest biome with the keys, and the 16 painted scenes.
+// biomes, going to a Pokemon, Esc, the biggest biome with the keys, and the 17 painted scenes.
 import QtQuick
 import QtTest
 import Pokedex
@@ -41,11 +41,43 @@ TestCase {
         compare(findChild(page, "biomeName").text, biomeName(Dex.livesHere[0]).toUpperCase())
     }
 
+    function test_livesInClick() {
+        Dex.goTo(984)
+        wait(50)
+        const chip = findChild(stage, "livesIn0")
+        mouseClick(chip)
+        tryVerify(() => page.shown)
+        compare(page.biome, "area-zero")
+    }
+
     function test_unknownShowsQuestionMarks() {
         Dex.goTo(150)                               // Mewtwo
         wait(50)
         compare(findChild(stage, "livesIn0").text, "???  ›")
         verify(!findChild(stage, "livesIn1").visible)
+    }
+
+    function test_paradoxInAreaZero() {
+        Dex.goTo(984)                               // Great Tusk: a Paradox Pokemon
+        wait(50)
+        compare(findChild(stage, "livesIn0").text, "Area Zero  ›")
+        verify(!findChild(stage, "livesIn1").visible)
+        Dex.goTo(144)                               // Articuno stays ???
+        wait(50)
+        compare(findChild(stage, "livesIn0").text, "???  ›")
+    }
+
+    function test_chipsFit() {
+        page.open("grassland")
+        const grid = findChild(page, "biomeGrid")
+        for (const b of Dex.biomes) {
+            const chip = findChild(page, "biomeChip_" + b.id)
+            const at = chip.mapToItem(page, 0, 0)
+            verify(at.x >= 0 && at.x + chip.width <= page.width, b.id + " runs off the side")
+            verify(at.y + chip.height <= grid.y, b.id + " sits on the Pokemon grid")
+            const label = findChild(chip, "chipLabel")
+            verify(label.contentWidth <= chip.width - 12, b.id + "'s name is too wide for its chip")
+        }
     }
 
     function test_everyoneListed() {
@@ -160,7 +192,7 @@ TestCase {
     }
 
     function test_sceneForEach() {
-        compare(Dex.biomes.length, 16)
+        compare(Dex.biomes.length, 17)
         const skies = new Set()
         for (const b of Dex.biomes) {
             const scene = createTemporaryObject(sceneMaker, this, { biome: b.id })
@@ -168,6 +200,6 @@ TestCase {
             verify(scene.layerCount >= 2, b.id + " is too plain")
             skies.add(String(scene.skyTop) + String(scene.skyBottom))
         }
-        compare(skies.size, 16)
+        compare(skies.size, 17)
     }
 }

@@ -268,11 +268,11 @@ private slots:
         QCOMPARE(misty["source"].toString(), QString("Game"));
     }
 
-    // Where each Pokemon lives: 16 biomes, and the lists of who lives in each
+    // Where each Pokemon lives: 17 biomes, and the lists of who lives in each
     void habitatsLoaded() {
         DexState dex(*settings, *tracker, *trainer);
         const QVariantList biomes = dex.biomes();
-        QCOMPARE(biomes.size(), 16);
+        QCOMPARE(biomes.size(), 17);
         QCOMPARE(biomes.first().toMap()["id"].toString(), QString("grassland"));
         QCOMPARE(biomes.last().toMap()["name"].toString(), QString("???"));
         dex.goTo(41);                                           // Zubat

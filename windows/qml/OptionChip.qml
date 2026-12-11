@@ -22,7 +22,14 @@ FocusScope {
     }
     Text {
         id: label
+        objectName: "chipLabel"
         anchors.centerIn: parent
+        // A narrow chip (like the biome chips) shrinks the words a little instead of running over
+        width: chip.width - 16
+        height: chip.height
+        horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Theme.small - 4
         text: chip.text
         color: chip.chosen || chip.lit ? Theme.text : Theme.soft
         font { family: Theme.fontFamily; pixelSize: Theme.small; weight: Font.Bold; letterSpacing: 1 }

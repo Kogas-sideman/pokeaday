@@ -74,7 +74,7 @@ public:
     // The same for one form, by its key, for the Trophy Case: id, key, name, label, art, art_s, pixel, pixel_s
     Q_INVOKABLE QVariantMap formBrief(int key) const;
 
-    // Habitats (habitats.json): the 16 biomes as {id, name}, the biomes of the Pokemon (and form) on
+    // Habitats (habitats.json): the 17 biomes as {id, name}, the biomes of the Pokemon (and form) on
     // screen, and everyone who lives in one, in dex order, as {id, key, name, label}
     QVariantList biomes() const { return m_biomes; }
     QStringList livesHere() const;

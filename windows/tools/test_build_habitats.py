@@ -136,10 +136,14 @@ class FilesTest(unittest.TestCase):
         with self.assertRaisesRegex(bh.BuildError, "line 1"):
             bh.read_hand("5|unknown,cave\n")
 
-    def test_sixteen_biomes(self):
-        self.assertEqual(len(bh.BIOMES), 16)
+    def test_seventeen_biomes(self):
+        self.assertEqual(len(bh.BIOMES), 17)
         self.assertEqual(bh.BIOMES[0], ("grassland", "Grassland"))
+        self.assertEqual(bh.BIOMES[-2], ("area-zero", "Area Zero"))     # the Paradox Pokemon's home
         self.assertEqual(bh.BIOMES[-1], ("unknown", "???"))
+
+    def test_hand_can_say_area_zero(self):
+        self.assertEqual(bh.read_hand("984|area-zero\n"), {984: ["area-zero"]})
 
     def test_output_shape(self):
         everyone = {1: species(1, walk("route-1"))}

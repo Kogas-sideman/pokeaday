@@ -110,26 +110,26 @@
 1013|forest
 
 # Paradox Pokemon: out of time, only in Area Zero
-984|unknown
-985|unknown
-986|unknown
-987|unknown
-988|unknown
-989|unknown
-990|unknown
-991|unknown
-992|unknown
-993|unknown
-994|unknown
-995|unknown
-1005|unknown
-1006|unknown
-1009|unknown
-1010|unknown
-1020|unknown
-1021|unknown
-1022|unknown
-1023|unknown
+984|area-zero
+985|area-zero
+986|area-zero
+987|area-zero
+988|area-zero
+989|area-zero
+990|area-zero
+991|area-zero
+992|area-zero
+993|area-zero
+994|area-zero
+995|area-zero
+1005|area-zero
+1006|area-zero
+1009|area-zero
+1010|area-zero
+1020|area-zero
+1021|area-zero
+1022|area-zero
+1023|area-zero
 
 # Static or roaming legendaries that the catch data counts as wild
 144|unknown

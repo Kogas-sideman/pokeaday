@@ -1,7 +1,7 @@
 """
 build_habitats.py - makes resources/habitats.json: the biomes each Pokemon lives in.
 
-Each Pokemon lives in one or two of 16 biomes, worked out like this:
+Each Pokemon lives in one or two of 17 biomes, worked out like this:
   1. Every place in the games where you can catch Pokemon has a biome (biome_places.txt).
   2. A Pokemon takes the biomes of the places you catch it in the wild: its most common one, plus a
      second if that has at least a quarter as many catches. Surfing and fishing count as Water's edge
@@ -30,12 +30,13 @@ HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent                                       # the windows folder
 LAST_POKEMON = 1025
 
-# The 16 biomes, in the order the app shows them: (id, name)
+# The 17 biomes, in the order the app shows them: (id, name)
 BIOMES = [
     ("grassland", "Grassland"), ("forest", "Forest"), ("jungle", "Jungle"), ("swamp", "Swamp"),
     ("waters-edge", "Water's edge"), ("sea", "Sea"), ("deep-sea", "Deep sea"), ("cave", "Cave"),
     ("mountain", "Mountain"), ("snow", "Snow & ice"), ("desert", "Desert"), ("volcano", "Volcano"),
-    ("rough-terrain", "Rough terrain"), ("sky", "Sky"), ("urban", "Urban"), ("unknown", "???"),
+    ("rough-terrain", "Rough terrain"), ("sky", "Sky"), ("urban", "Urban"), ("area-zero", "Area Zero"),
+    ("unknown", "???"),
 ]
 BIOME_IDS = [b for b, _ in BIOMES]
 

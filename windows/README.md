@@ -35,7 +35,7 @@ There's no way to reroll your Pokémon or your shiny days.
 
 ## Habitats
 
-At the bottom of the DEX page, **LIVES IN** shows where the Pokémon lives: one or two of 16 biomes,
+At the bottom of the DEX page, **LIVES IN** shows where the Pokémon lives: one or two of 17 biomes,
 like Forest, Cave, Sea or Snow & ice. Choose one to see everyone who lives there, with a ✓ on the ones
 you've had, and choose any of them to go to it. You can wander from one to the next, or jump to another
 biome along the top. The leaf button at the top right opens them too.
@@ -138,7 +138,7 @@ Pokémon, downloads pictures and cries, and keeps the settings.
 | `src/Tracker.cpp` | The Pokémon, forms and shinies you've had, and the Poké Balls they earn |
 | `qml/TrainerCard.qml`, `qml/TrainerSprites.qml` | The trainer card, the Trophy Case and the 10 sprites |
 | `qml/AnatomyPage.qml` | The ANATOMY page |
-| `qml/BiomePage.qml`, `qml/BiomeScene.qml` | The habitat pages, and the 16 painted scenes |
+| `qml/BiomePage.qml`, `qml/BiomeScene.qml` | The habitat pages, and the 17 painted scenes |
 | `src/DexData.cpp` | Reads the Pokémon from `resources/dex.json` |
 | `src/FileStore.cpp` | Downloads pictures and cries once and keeps them |
 | `src/AppSettings.cpp` | The settings |

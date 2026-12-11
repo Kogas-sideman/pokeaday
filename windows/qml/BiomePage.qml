@@ -1,5 +1,5 @@
 // BiomePage.qml - one habitat, like a page in a museum: its painted scene, every Pokemon that lives
-// there (the ones you've had are ticked), and all 16 biomes to jump to. Choosing a Pokemon goes to it,
+// there (the ones you've had are ticked), and all 17 biomes to jump to. Choosing a Pokemon goes to it,
 // so you can wander from one to the next. Opened from LIVES IN on the DEX page, or the leaf at the top.
 import QtQuick
 import Pokedex
@@ -87,13 +87,17 @@ FocusScope {
 
     // ===================== EVERY BIOME =====================
     Grid {
+        id: chips
         x: 16; y: 262
-        columns: 8; columnSpacing: 4; rowSpacing: 8
+        // Two rows, however many biomes there are
+        columns: Math.ceil(Dex.biomes.length / 2); columnSpacing: 4; rowSpacing: 8
+        // From the stage's fixed 1280 width, so the chips are in place from the first frame
+        readonly property real chipWidth: Math.floor((1280 - 32 - (columns - 1) * columnSpacing) / columns)
         Repeater {
             model: Dex.biomes
             OptionChip {
                 objectName: "biomeChip_" + modelData.id
-                width: 152; height: 40
+                width: chips.chipWidth; height: 40
                 text: modelData.name
                 chosen: page.biome === modelData.id
                 onActivated: page.open(modelData.id)
